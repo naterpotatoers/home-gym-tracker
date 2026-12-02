@@ -26,6 +26,9 @@ export const equipment: readonly Equipment[] = [
   { id: "floor", name: "Floor / Mat", owned: true },
   { id: "echo_bike", name: "Rogue Echo Bike", owned: true },
   { id: "ankle_weights", name: "Ankle Weights (pair)", owned: true },
+  { id: "leg_roller", name: "REP Leg Roller (v1)", owned: true },
+  { id: "hyper_pro", name: "Freak Athlete Hyper Pro (Nordic / GHD bench)", owned: true },
+  { id: "leg_developer", name: "Freak Athlete Leg Developer (plate-loaded)", owned: true },
 ];
 
 export const bars: readonly Bar[] = [

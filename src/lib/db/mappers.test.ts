@@ -14,6 +14,7 @@ import {
   assignmentToRow,
   clientToRow,
   exerciseModalityToRow,
+  exerciseModalityToRpcRow,
   exerciseMuscleScoreToRow,
   exerciseToRow,
   foodLogToRow,
@@ -172,6 +173,15 @@ describe("mapper round-trips (row ↔ type symmetry)", () => {
     const weightedRow = exerciseModalityToRow(weighted);
     expect(weightedRow.implements).toBe(weighted.implements);
     expect(weightedRow.load_includes_bodyweight).toBe(true);
+  });
+
+  it("save_exercise RPC rows always carry load_includes_bodyweight", () => {
+    // jsonb_populate_recordset makes a missing key NULL, not the column
+    // default, so omitting false broke every editor save of a plain variant.
+    const plain = exerciseModalities.find((m) => m.implements === null && !m.loadIncludesBodyweight)!;
+    expect(exerciseModalityToRpcRow(plain).load_includes_bodyweight).toBe(false);
+    const weighted = exerciseModalities.find((m) => m.loadIncludesBodyweight)!;
+    expect(exerciseModalityToRpcRow(weighted).load_includes_bodyweight).toBe(true);
   });
 
   it("nutrition", () => {

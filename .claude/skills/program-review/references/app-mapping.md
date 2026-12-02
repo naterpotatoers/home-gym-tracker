@@ -10,10 +10,21 @@
   equipment (`src/lib/data/equipment.ts`).
 - Equipment that bounds every prescription: half rack + spotter arms,
   pull-up bar, dip bars, Ohio bar (45 lb) and Bella bar (33 lb), plates
-  down to 1.25s (2.5 lb steps), **fixed dumbbells 3/5/8/10/15–50 lb in 5s**,
-  flat/incline/decline bench, loop bands (orange < red < blue < green), two
-  hip bands (14" easier, 12" harder — ordinal), Echo Bike. No cables, no
-  machines, no leg curl, no GHD.
+  down to 2.5s (the bar steps 5 lb until a pair of 1.25s is bought),
+  **fixed dumbbells 3/5/8/10/15–50 lb in 5s**, flat/incline/decline bench,
+  loop bands (orange < red < blue < green), two hip bands (14" easier, 12"
+  harder — ordinal), 5 lb ankle-weight pair, Echo Bike, REP leg roller.
+- **Freak Athlete Hyper Pro** (since 2026-12-01; equipment `hyper_pro` +
+  `leg_developer`):
+  - Nordic/GHD bench with incline settings (a lower setting is harder).
+  - 45° and GHD back extension, GHD sit-up, glute-ham raise.
+  - Plate-loaded leg developer: prone leg curl and seated leg extension as
+    `machine` variants. One horn, logged as plates on the horn, 2.5 lb steps.
+  - The Nordic incline setting has no field. It goes in the routine row's
+    notes ("Incline 6").
+  - Prone moves (Nordic, GHR, back extension, leg curl) are out for Arnold.
+  - No cables. Reverse hypers only half-work on this bench, so they are left
+    out.
 - Evidence docs: `docs/exercise-scoring-references.md` (muscle scores),
   `docs/pt-exercise-references.md` (care routines, tiers).
 
@@ -64,7 +75,51 @@ through `saveRoutine` → the `save_routine` RPC (all-or-nothing).
 - Care routines (`_care` id suffix or a "Care:" name) stay out of the daily
   picker and are offered as finishers.
 
-## Applying changes through the UI (Chrome)
+## Applying changes through the API (preferred)
+
+The dev server on `:3000` (reuse it; never start a second) serves a JSON API
+at `/api/v1`. It runs the same ops and validation as the editors, saves a
+routine whole through one `save_routine`, and revalidates the pages.
+
+```bash
+set -a && . ./.env.local && set +a        # loads GYM_API_TOKEN (never echo it)
+B=http://localhost:3000/api/v1
+H="Authorization: Bearer $GYM_API_TOKEN"; J="Content-Type: application/json"
+curl -s -H "$H" $B/clients                      # ids + active assignment
+curl -s -H "$H" $B/routines/<id>                # rows, 1-based `order`
+curl -s -X PATCH -H "$H" -H "$J" --data-binary @row.json $B/routines/<id>/rows/6
+```
+
+Write notes containing quotes, ° or → to a JSON file with Python's
+`json.dumps` and send it with `--data-binary @file`; don't hand-escape them
+in the shell.
+
+| Change | Call |
+|---|---|
+| Edit row n's fields | `PATCH /routines/<id>/rows/<n>`, any subset: `sets`, `repMin`, `repMax`, `durationSeconds`, `restSeconds`, `targetRir`, `supersetGroup`, `unilateralMode`, `bandRole`, `notes`, `conditioning` |
+| Swap row n's exercise | the same PATCH with `exerciseId` + `modalityId`. Band role and mode follow the new variant unless given; the prescription and notes stay |
+| Add a row | `POST /routines/<id>/rows` `{"row": {exerciseId, modalityId, ...}, "at": n}`. Unset fields take the editor's defaults (3×10, RIR 2, 90 s) |
+| Remove row n | `DELETE /routines/<id>/rows/<n>` (no confirm dialog) |
+| New routine | `POST /routines` `{"name", "notes", "rows": [...]}` |
+| Replace a routine | `PUT /routines/<id>` `{"name", "notes", "rows"}` (the GET shape) |
+| Program info / grid | `PATCH /programs/<id>` `{name?, notes?}`; `PUT`/`DELETE /programs/<id>/days/<week>/<day>` `{"routineId"}`; `POST /programs/<id>/weeks` `{copyFromWeek?}`; `POST /programs/<id>/weeks/<w>/duplicate`; `DELETE /programs/<id>/weeks/<w>` |
+| New program | `POST /programs` `{"name"}` |
+| Assign / status | `POST /assignments` `{programId, clientId, startDate}`; `PATCH /assignments/<id>` `{"status"}`; `POST /assignments/<id>/restart` |
+| Catalog | `GET`/`PUT /exercises/<id>` (an ExercisePayload; role scores 10/7/4/2 apply, so a PUT snaps hand-tuned seed scores, and Re-sync restores them); `POST /exercises/resync` |
+
+**Close the routine in Chrome first.** An open routine editor holds the
+whole row list and autosaves it, so its next save overwrites an API edit to
+the same routine (last write wins; there's no version check).
+
+**Re-sync never changes an existing variant** (its equipment, notes or
+default). Change those with `PUT /exercises/<id>` or in the editor, then run
+Re-sync to restore the hand-tuned scores the save snapped.
+
+Errors come back as `{"error": "..."}` with 400 or 404 (503 means Supabase
+didn't answer: retry), and nothing is written. An unknown field (a typo like `reps`) is an error, not a no-op.
+Deletes still refuse referenced rows ("scheduled in a program …").
+
+## Applying changes through the UI (Chrome, fallback)
 
 Use the dev server (`npm run dev`; reuse one already on :3000, never start a
 second). Load the claude-in-chrome tools, open a new tab, and:

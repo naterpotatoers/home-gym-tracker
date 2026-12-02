@@ -1,6 +1,6 @@
 import "server-only";
 import { clients as seedClients } from "../data/clients";
-import { exercises as seedExercises } from "../data/exercises";
+import { exerciseModalities as seedVariants, exercises as seedExercises } from "../data/exercises";
 import { supabase } from "./client";
 
 /**
@@ -55,5 +55,34 @@ export async function assertExerciseIds(ids: Iterable<string>): Promise<void> {
   }
   for (const id of unique) {
     if (!found.has(id)) throw new Error(`bad exercise id ${id}`);
+  }
+}
+
+/** Verify each exercise × implement pair is a real catalog variant — the
+ *  routine_exercises table has no FK to exercise_modalities, so a forged
+ *  pair (bench press on ankle weights) would otherwise save. One query; same
+ *  seed fallback. */
+export async function assertVariants(
+  pairs: Iterable<{ exerciseId: string; modalityId: string }>,
+): Promise<void> {
+  const list = [...pairs];
+  if (list.length === 0) return;
+  const ids = [...new Set(list.map((p) => p.exerciseId))];
+  const { data, error } = await supabase
+    .from("exercise_modalities")
+    .select("exercise_id, modality_id")
+    .in("exercise_id", ids);
+  let found: Set<string>;
+  if (isMissingTable(error)) {
+    found = new Set(seedVariants.map((v) => `${v.exerciseId}|${v.modalityId}`));
+  } else if (error) {
+    throw new Error(`checking variants: ${error.message}`);
+  } else {
+    found = new Set((data ?? []).map((row) => `${row.exercise_id}|${row.modality_id}`));
+  }
+  for (const { exerciseId, modalityId } of list) {
+    if (!found.has(`${exerciseId}|${modalityId}`)) {
+      throw new Error(`${exerciseId} has no ${modalityId} variant.`);
+    }
   }
 }

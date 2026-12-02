@@ -144,6 +144,12 @@ describe("cross-variant score orderings (EMG literature)", () => {
     // loaded hinge or Nordic (Bourne 2017).
     ["hamstrings", "nordic_curl", "standing_leg_curl"],
     ["hamstrings", "romanian_deadlift", "standing_leg_curl"],
+    // 2026-12 Hyper Pro. The GHR is the Nordic's easier rung (the pad and
+    // toe push help), still above a leg curl.
+    ["hamstrings", "nordic_curl", "glute_ham_raise"],
+    ["hamstrings", "glute_ham_raise", "prone_leg_curl"],
+    // Over the GHD pad the hip flexors drive it, unlike a floor sit-up.
+    ["hip_flexors", "ghd_sit_up", "sit_up"],
     // Distefano 2009: side-lying abduction is the glute-med ceiling.
     ["glute_med", "side_lying_hip_abduction", "standing_hip_abduction"],
     // McCurdy 2010: elevating the rear foot loads the front leg more.

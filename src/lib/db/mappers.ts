@@ -617,6 +617,16 @@ export function exerciseModalityToRow(m: ExerciseModality): ExerciseModalityRow 
   };
 }
 
+/**
+ * A variant row for the `save_exercise` RPC. It rebuilds rows with
+ * `jsonb_populate_recordset`, which turns a missing key into NULL rather than
+ * the column default. So the NOT NULL `load_includes_bodyweight` must always be
+ * sent here; on a table without the column the key is simply ignored.
+ */
+export function exerciseModalityToRpcRow(m: ExerciseModality): ExerciseModalityRow {
+  return { ...exerciseModalityToRow(m), load_includes_bodyweight: m.loadIncludesBodyweight };
+}
+
 export function rowToFoodLog(r: FoodLogRow): FoodLog {
   return {
     id: r.id,

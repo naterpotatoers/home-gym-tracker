@@ -385,3 +385,25 @@ them as anchored estimates:
 **Sources**
 
 - [Escamilla et al. 2002, *Med Sci Sports Exerc* — sumo vs conventional deadlift EMG](https://pubmed.ncbi.nlm.nih.gov/11932581/)
+
+## 2026-12 additions (Freak Athlete Hyper Pro)
+
+Added when the Hyper Pro arrived: a Nordic/GHD bench with a plate-loaded leg developer. These were scored by analogy, like the November additions:
+
+- **Glute-ham raise:** hamstrings 9, glutes 5, calves 4, lower back 3.
+  - McAllister 2014 found it among the top hamstring activators, strongest in the concentric phase.
+  - The GHD pad and the toe push make it the easier step before a full Nordic, so it scores one below the Nordic's 10.
+- **GHD sit-up:** hip flexors 10, abs 9, obliques 4.
+  - With the hips over the pad and the trunk going past parallel, the hip flexors drive it, unlike a floor sit-up.
+  - No GHD-specific EMG was found, so this score is coaching consensus.
+- **Leg developer variants:** these are `machine` variants of the existing prone leg curl and seated leg extension.
+  - Scores are per exercise, so they keep the ankle-weight scores (hamstrings 7, quads 7).
+  - Machine work logs exact pounds on the one horn, in 2.5 lb steps.
+
+**Orderings encoded in tests:**
+
+| Muscle | Higher | Lower |
+|---|---|---|
+| hamstrings | nordic_curl | glute_ham_raise |
+| hamstrings | glute_ham_raise | prone_leg_curl |
+| hip_flexors | ghd_sit_up | sit_up |

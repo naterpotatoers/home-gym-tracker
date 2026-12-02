@@ -66,11 +66,13 @@ app (fields, catalog ids, builder flows, gotchas) is
    (headline summary first, then per program, per person, then the build
    sheets), and give the user a short summary in chat with the top findings.
 
-7. **Apply only after the user picks what to apply**, and only through the
-   app UI (routine/program editors, assignment form — see app-mapping for the
-   Chrome flow and which controls open blocking `confirm()` dialogs). Never
-   write rows straight to Supabase: the server actions carry the validation.
-   After applying, re-run the digest scoped to the person/program to verify.
+7. **Apply only after the user picks what to apply**, through the app's
+   HTTP API (`/api/v1`, bearer `GYM_API_TOKEN` from `.env.local` — see
+   app-mapping for the calls). It runs the same validated writes as the
+   editors. Chrome on the editors is the fallback when the API can't do it.
+   Never write rows straight to Supabase: the API and the server actions
+   carry the validation. After applying, re-run the digest scoped to the
+   person/program to verify.
 
 ## Evidence tiers (use them honestly)
 

@@ -70,9 +70,9 @@ describe("platesFor", () => {
 });
 
 describe("weightStep", () => {
-  it("plates and machines move by 5, dumbbells and added load by 2.5", () => {
+  it("a bar moves by 5 (plate pairs); the one-horn machine, dumbbells and added load by 2.5", () => {
     expect(weightStep("barbell")).toBe(5);
-    expect(weightStep("machine")).toBe(5);
+    expect(weightStep("machine")).toBe(2.5);
     expect(weightStep("dumbbell")).toBe(2.5);
     expect(weightStep("bodyweight")).toBe(2.5);
   });

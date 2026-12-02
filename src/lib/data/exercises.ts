@@ -91,6 +91,7 @@ const baseExercises: readonly Exercise[] = [
   { id: "scaption_raise", name: "Scaption Raise", aliases: ["Full-Can Raise", "Scaption"], pattern: "isolation", metricType: "reps", isCompound: false },
   { id: "band_tke", name: "Terminal Knee Extension", aliases: ["TKE", "Band TKE"], pattern: "isolation", metricType: "reps", isCompound: false },
   { id: "nordic_curl", name: "Nordic Curl", aliases: ["Nordic Hamstring Curl", "Nordic Ham Curl"], pattern: "isolation", metricType: "reps", isCompound: false },
+  { id: "glute_ham_raise", name: "Glute-Ham Raise", aliases: ["GHR", "Glute Ham Raise"], pattern: "isolation", metricType: "reps", isCompound: false },
   { id: "tibialis_raise", name: "Tibialis Raise", aliases: ["Toe Raise", "Tib Raise"], pattern: "isolation", metricType: "reps", isCompound: false },
 
   // ---- carry / hang ----
@@ -113,6 +114,7 @@ const baseExercises: readonly Exercise[] = [
   { id: "dead_bug", name: "Dead Bug", pattern: "core", metricType: "reps", isCompound: false },
   { id: "bird_dog", name: "Bird Dog", pattern: "core", metricType: "reps", isCompound: false },
   { id: "sit_up", name: "Sit-Up", aliases: ["Situp"], pattern: "core", metricType: "reps", isCompound: false },
+  { id: "ghd_sit_up", name: "GHD Sit-Up", pattern: "core", metricType: "reps", isCompound: false },
   { id: "mcgill_curl_up", name: "McGill Curl-Up", aliases: ["Curl-Up"], pattern: "core", metricType: "reps", isCompound: false },
   { id: "hollow_hold", name: "Hollow Hold", aliases: ["Hollow Body Hold"], pattern: "core", metricType: "time", isCompound: false },
   { id: "russian_twist", name: "Russian Twist", pattern: "core", metricType: "reps", isCompound: false },
@@ -457,6 +459,12 @@ export const exerciseMuscleScores: readonly ExerciseMuscleScore[] = [
   // reduction); ties the RDL's hamstring ceiling from the eccentric side
   s("nordic_curl", "hamstrings", 10), s("nordic_curl", "glutes", 3),
   s("nordic_curl", "calves", 3), s("nordic_curl", "lower_back", 2),
+  // Glute-Ham Raise — knee flexion with the hips held extended on the GHD;
+  // among the top hamstring activators (McAllister 2014, strongest in the
+  // concentric) but the pad and toe push make it the easier rung below the
+  // Nordic, so hamstrings sit one under its 10
+  s("glute_ham_raise", "hamstrings", 9), s("glute_ham_raise", "glutes", 5),
+  s("glute_ham_raise", "calves", 4), s("glute_ham_raise", "lower_back", 3),
   // Tibialis Raise — the only driver of tibialis (ankle dorsiflexion; shin
   // health work is mostly clinical consensus, flagged in the PT doc)
   s("tibialis_raise", "tibialis", 10),
@@ -539,6 +547,12 @@ export const exerciseMuscleScores: readonly ExerciseMuscleScore[] = [
   s("bird_dog", "abs", 4), s("bird_dog", "glute_med", 3),
   // Sit-Up
   s("sit_up", "abs", 9), s("sit_up", "hip_flexors", 6), s("sit_up", "obliques", 3),
+  // GHD Sit-Up — hips over the pad, trunk past parallel: the hip flexors
+  // drive it through a long arc and the abs work from a stretch, so hip
+  // flexors lead where a floor sit-up's abs do (coaching consensus, no
+  // GHD-specific EMG found)
+  s("ghd_sit_up", "hip_flexors", 10), s("ghd_sit_up", "abs", 9),
+  s("ghd_sit_up", "obliques", 4),
   // McGill Curl-Up — deliberately sub-maximal, spine-sparing (McGill Big 3);
   // scores stay well below sit-up/bicycle by design, not by oversight
   s("mcgill_curl_up", "abs", 6), s("mcgill_curl_up", "obliques", 2),
@@ -667,7 +681,7 @@ export const exerciseModalities: readonly ExerciseModality[] = [
   em("single_leg_rdl", "dumbbell", { isDefault: true, defaultUnilateralMode: "single_side", requiredEquipment: ["dumbbells"] }),
   em("single_leg_rdl", "bodyweight", { defaultUnilateralMode: "single_side", requiredEquipment: ["floor"] }),
   em("good_morning", "barbell", { isDefault: true, requiredEquipment: ["ohio_bar", "plates", "rack"], pinRisk: true }),
-  em("back_extension", "bodyweight", { isDefault: true, requiredEquipment: ["floor"] }),
+  em("back_extension", "bodyweight", { isDefault: true, requiredEquipment: ["hyper_pro"], notes: "Hyper Pro, 45° or GHD setting. Hug a plate for added weight (log it as added lb)." }),
   em("hip_thrust", "barbell", { isDefault: true, requiredEquipment: ["ohio_bar", "plates", "bench"] }),
   em("hip_thrust", "band", { bandRoles: ["resistance"], requiredEquipment: ["hip_bands", "bench"] }),
   em("glute_bridge", "bodyweight", { isDefault: true, requiredEquipment: ["floor"] }),
@@ -748,7 +762,8 @@ export const exerciseModalities: readonly ExerciseModality[] = [
   em("band_internal_rotation", "band", { isDefault: true, bandRoles: ["resistance"], defaultUnilateralMode: "single_side", requiredEquipment: ["monster_bands", "rack"], notes: "Elbow pinned to the ribs; rotate the forearm across the body." }),
   em("scaption_raise", "dumbbell", { isDefault: true, requiredEquipment: ["dumbbells"], notes: "Light. Thumbs up, 30° forward of sideways, stop at shoulder height." }),
   em("band_tke", "band", { isDefault: true, bandRoles: ["resistance"], defaultUnilateralMode: "single_side", requiredEquipment: ["monster_bands", "rack"], notes: "Band behind the knee, anchored ahead; lock the knee out against it." }),
-  em("nordic_curl", "bodyweight", { isDefault: true, requiredEquipment: ["floor", "ohio_bar", "plates"], notes: "Heels anchored under a loaded bar. Eccentric-only: lower slow, push back up with hands." }),
+  em("nordic_curl", "bodyweight", { isDefault: true, requiredEquipment: ["hyper_pro"], notes: "Hyper Pro: pick the incline you can lower all the way under control; drop one setting when that's easy. Note the setting in the routine row." }),
+  em("glute_ham_raise", "bodyweight", { isDefault: true, requiredEquipment: ["hyper_pro"], notes: "GHD pad just above the knees, feet against the plate. Hold a plate to the chest for added weight." }),
   em("tibialis_raise", "bodyweight", { isDefault: true, requiredEquipment: ["floor"], notes: "Lean back on a wall, heels forward; lift the toes." }),
   em("tibialis_raise", "band", { bandRoles: ["resistance"], defaultUnilateralMode: "single_side", requiredEquipment: ["monster_bands", "rack"] }),
 
@@ -776,6 +791,7 @@ export const exerciseModalities: readonly ExerciseModality[] = [
   em("dead_bug", "bodyweight", { isDefault: true, requiredEquipment: ["floor"] }),
   em("bird_dog", "bodyweight", { isDefault: true, defaultUnilateralMode: "alternating", requiredEquipment: ["floor"] }),
   em("sit_up", "bodyweight", { isDefault: true, requiredEquipment: ["floor"] }),
+  em("ghd_sit_up", "bodyweight", { isDefault: true, requiredEquipment: ["hyper_pro"], notes: "Start by lowering only to parallel; go past it once that's comfortable." }),
   em("mcgill_curl_up", "bodyweight", { isDefault: true, requiredEquipment: ["floor"], notes: "Hands under the low back, one knee bent; lift head+shoulders a few inches, ~10s braced hold." }),
   em("sit_up", "dumbbell", { implements: 1, loadIncludesBodyweight: true, loadFactorOverride: 1, requiredEquipment: ["dumbbells", "floor"], notes: "Weighted: dumbbell hugged to the chest." }),
   em("hollow_hold", "bodyweight", { isDefault: true, requiredEquipment: ["floor"] }),
@@ -822,7 +838,8 @@ export const exerciseModalities: readonly ExerciseModality[] = [
   // ---- 2026-11 additions ----
   em("standing_leg_curl", "ankle_weight", { isDefault: true, defaultUnilateralMode: "single_side", requiredEquipment: ["ankle_weights"], notes: "Hold the rack or a chair. Thigh stays still; curl the heel to the glute." }),
   em("standing_leg_curl", "bodyweight", { defaultUnilateralMode: "single_side", requiredEquipment: ["floor"] }),
-  em("prone_leg_curl", "ankle_weight", { isDefault: true, defaultUnilateralMode: "single_side", requiredEquipment: ["ankle_weights", "floor"] }),
+  em("prone_leg_curl", "machine", { isDefault: true, requiredEquipment: ["hyper_pro", "leg_developer", "plates"], notes: "Leg developer, curl setting. Log the plates on the horn." }),
+  em("prone_leg_curl", "ankle_weight", { defaultUnilateralMode: "single_side", requiredEquipment: ["ankle_weights", "floor"] }),
   em("standing_glute_kickback", "ankle_weight", { isDefault: true, defaultUnilateralMode: "single_side", requiredEquipment: ["ankle_weights"] }),
   em("standing_glute_kickback", "band", { bandRoles: ["resistance"], defaultUnilateralMode: "single_side", requiredEquipment: ["hip_bands"] }),
   em("standing_glute_kickback", "bodyweight", { defaultUnilateralMode: "single_side", requiredEquipment: ["floor"] }),
@@ -833,7 +850,8 @@ export const exerciseModalities: readonly ExerciseModality[] = [
   em("side_lying_hip_adduction", "ankle_weight", { defaultUnilateralMode: "single_side", requiredEquipment: ["ankle_weights", "floor"] }),
   em("standing_hip_flexion", "ankle_weight", { isDefault: true, defaultUnilateralMode: "single_side", requiredEquipment: ["ankle_weights"] }),
   em("standing_hip_flexion", "bodyweight", { defaultUnilateralMode: "single_side", requiredEquipment: ["floor"] }),
-  em("seated_leg_extension", "ankle_weight", { isDefault: true, defaultUnilateralMode: "single_side", requiredEquipment: ["ankle_weights", "bench"], notes: "Sit tall on the bench edge; straighten the knee fully, pause, lower slow." }),
+  em("seated_leg_extension", "machine", { isDefault: true, requiredEquipment: ["hyper_pro", "leg_developer", "plates"], notes: "Leg developer, extension setting. Log the plates on the horn." }),
+  em("seated_leg_extension", "ankle_weight", { defaultUnilateralMode: "single_side", requiredEquipment: ["ankle_weights", "bench"], notes: "Sit tall on the bench edge; straighten the knee fully, pause, lower slow." }),
   em("straight_leg_raise", "bodyweight", { isDefault: true, defaultUnilateralMode: "single_side", requiredEquipment: ["floor"] }),
   em("straight_leg_raise", "ankle_weight", { defaultUnilateralMode: "single_side", requiredEquipment: ["ankle_weights", "floor"] }),
   em("reverse_lunge", "dumbbell", { isDefault: true, defaultUnilateralMode: "alternating", implements: 2, requiredEquipment: ["dumbbells"] }),

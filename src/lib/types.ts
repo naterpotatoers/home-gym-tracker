@@ -75,7 +75,10 @@ export type EquipmentId =
   | "hip_bands"
   | "floor"
   | "echo_bike"
-  | "ankle_weights";
+  | "ankle_weights"
+  | "leg_roller"
+  | "hyper_pro"
+  | "leg_developer";
 
 export type BandId =
   | "band_orange"

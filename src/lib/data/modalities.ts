@@ -63,7 +63,7 @@ export const modalities: readonly Modality[] = [
   {
     id: "machine",
     name: "Machine",
-    owned: false, // kept so adding one later is a data edit, not a schema change
+    owned: true, // the Freak Athlete leg developer (plate-loaded leg curl / extension)
     seedLoadFactor: 1.05, // guided path lets you move slightly more
     // The machine takes over the stabilizing that free weights demand.
     muscleModifiers: [

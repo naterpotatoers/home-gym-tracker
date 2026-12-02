@@ -51,6 +51,26 @@ Server-only on purpose (no `NEXT_PUBLIC_` prefix): every read and write goes
 through the server, so the key never ships in a browser bundle. Set the same
 two names in your Vercel project's environment variables.
 
+**HTTP API (optional):** add `GYM_API_TOKEN=<openssl rand -hex 32>` to turn on
+the token-protected JSON API at `/api/v1` (routines and their rows, the
+exercise catalog, programs, assignments). It runs the same validated writes
+as the app's editors. Without the variable every `/api/v1` route answers 503;
+set it in Vercel too to use the API on the deployed site. Example: swap row 6
+of a routine to the machine leg curl:
+
+```bash
+curl -X PATCH -H "Authorization: Bearer $GYM_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"exerciseId":"prone_leg_curl","modalityId":"machine","repMin":10}' \
+  http://localhost:3000/api/v1/routines/<routine-id>/rows/6
+```
+
+Routes live under `src/app/api/v1/`; `GET /api/v1/routines/<id>` (and the
+exercise equivalent) returns the same shape a `PUT` takes. One exception: an
+exercise PUT must send role scores (10/7/4/2), which the built-ins' hand-tuned
+scores aren't. Don't edit a routine through the API while it's open in the
+editor: the editor saves its whole row list and would overwrite the change.
+
 **Database (one time):** run `supabase/schema.sql` in the Supabase SQL
 editor (the publishable key can't create tables), then start the app and add
 people at `/users`. Until then the app runs read-only off the TypeScript seed

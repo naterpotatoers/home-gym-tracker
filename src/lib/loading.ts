@@ -149,8 +149,9 @@ export function describePlates(breakdown: PlateBreakdown): string {
 export function weightStep(modalityId: ModalityId): number | null {
   switch (modalityId) {
     case "barbell":
-    case "machine":
       return 5;
+    // The leg developer is one horn: a single 2.5 lb plate is a real step.
+    case "machine":
     case "dumbbell":
     case "bodyweight":
       return 2.5;

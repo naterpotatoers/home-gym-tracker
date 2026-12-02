@@ -287,6 +287,11 @@ export const SEED_EXERCISE_CUES: Readonly<Record<string, readonly string[]>> = {
     "Lower as slowly as you can, hips extended.",
     "Catch yourself with your hands and push back up.",
   ],
+  glute_ham_raise: [
+    "Pad just above the knees, squeeze the glutes, hips stay locked.",
+    "Lower under control until your body is level with the floor.",
+    "Pull with the hamstrings and push the toes into the plate.",
+  ],
   tibialis_raise: [
     "Back against a wall, heels about a foot out.",
     "Pull the toes up toward the shins as high as they go.",
@@ -372,6 +377,11 @@ export const SEED_EXERCISE_CUES: Readonly<Record<string, readonly string[]>> = {
     "Knees bent, feet anchored or flat.",
     "Curl up one vertebra at a time.",
     "Lower under control — don't flop back.",
+  ],
+  ghd_sit_up: [
+    "Hips on the pad, feet locked under the rollers.",
+    "Lower only as far as your back stays comfortable.",
+    "Drive up by snapping the knees straight, chin tucked.",
   ],
   mcgill_curl_up: [
     "One knee bent, hands under the low back's natural arch.",
@@ -581,8 +591,8 @@ export const SEED_EXERCISE_CUES: Readonly<Record<string, readonly string[]>> = {
     "Don't arch the back to swing the leg up.",
   ],
   prone_leg_curl: [
-    "Lie face down, hips pressed into the floor.",
-    "Curl the heel to the glute without the hips lifting.",
+    "Lie face down, hips pressed flat.",
+    "Curl the heels to the glutes without the hips lifting.",
     "Lower slow — the way down is half the work.",
   ],
   standing_glute_kickback: [
@@ -606,7 +616,7 @@ export const SEED_EXERCISE_CUES: Readonly<Record<string, readonly string[]>> = {
     "Lower with control; don't lean back.",
   ],
   seated_leg_extension: [
-    "Sit tall on the bench edge, hands on the sides.",
+    "Sit tall, knees at the pad's edge, hands on the sides.",
     "Straighten the knee fully and squeeze the quad.",
     "Lower slow; stop short of pain behind the kneecap.",
   ],
