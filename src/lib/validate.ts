@@ -851,3 +851,15 @@ export function parsePositiveInt(value: string, what: string): number {
   }
   return n;
 }
+
+/** GET /api/v1/mirror's query string: nothing, or `?test=1` to include the
+ *  e2e suite's throwaway people. Anything else is a typo worth an error. */
+export function parseMirrorQuery(query: URLSearchParams): { includeTest: boolean } {
+  const extra = [...query.keys()].filter((k) => k !== "test");
+  if (extra.length > 0) {
+    throw new Error(`mirror: unknown query parameter ${extra.join(", ")} (allowed: test).`);
+  }
+  const test = query.get("test");
+  if (test !== null && test !== "1") throw new Error(`mirror: test must be 1, got "${test}".`);
+  return { includeTest: test === "1" };
+}

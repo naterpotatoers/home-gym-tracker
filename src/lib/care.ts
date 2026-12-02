@@ -47,7 +47,10 @@ function finisherKind(data: GymData, routine: Routine): FinisherKind | null {
 }
 
 /** A routine made only of conditioning rows — offered as a finisher. */
-export function isConditioningRoutine(data: GymData, routineId: string): boolean {
+export function isConditioningRoutine(
+  data: Pick<GymData, "exercisesByRoutine" | "exerciseById">,
+  routineId: string,
+): boolean {
   const rxs = data.exercisesByRoutine.get(routineId) ?? [];
   return (
     rxs.length > 0 &&
@@ -135,8 +138,14 @@ export function finisherGroups(
   ].filter((group) => group.options.length > 0);
 }
 
-/** True when every exercise × implement of the routine is in `keys`. */
-function containsRoutine(data: GymData, keys: ReadonlySet<string>, routineId: string): boolean {
+/** True when every exercise × implement of the routine is in `keys` — how a
+ *  finisher appended to a session is recognised after the fact (the iPad
+ *  keeps the list of added finishers only in the browser). */
+export function containsRoutine(
+  data: Pick<GymData, "exercisesByRoutine">,
+  keys: ReadonlySet<string>,
+  routineId: string,
+): boolean {
   const rxs = data.exercisesByRoutine.get(routineId) ?? [];
   return rxs.length > 0 && rxs.every((rx) => keys.has(variantKey(rx.exerciseId, rx.modalityId)));
 }

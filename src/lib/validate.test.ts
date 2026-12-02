@@ -3,6 +3,7 @@ import {
   parseAddWeekBody,
   parseAssignmentBody,
   parseExercisePayloadBody,
+  parseMirrorQuery,
   parseNewRowBody,
   parsePositiveInt,
   parseProgramInfoBody,
@@ -327,6 +328,13 @@ describe("API body parsers", () => {
     expect(parsePositiveInt("3", "week")).toBe(3);
     expect(() => parsePositiveInt("0", "week")).toThrow(/positive whole number/);
     expect(() => parsePositiveInt("1e2", "week")).toThrow(/positive whole number/);
+  });
+
+  it("parseMirrorQuery takes nothing or test=1", () => {
+    expect(parseMirrorQuery(new URLSearchParams(""))).toEqual({ includeTest: false });
+    expect(parseMirrorQuery(new URLSearchParams("test=1"))).toEqual({ includeTest: true });
+    expect(() => parseMirrorQuery(new URLSearchParams("test=yes"))).toThrow(/test must be 1/);
+    expect(() => parseMirrorQuery(new URLSearchParams("tset=1"))).toThrow(/unknown query parameter tset/);
   });
 
   it("parseExercisePayloadBody defaults variant fields and checks types", () => {
