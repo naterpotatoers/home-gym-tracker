@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { re } from "./data/routine-builder";
 import { seedSnapshot } from "./data/seed-snapshot";
 import { buildGymData } from "./gym-data";
-import { isTestClientId, mirrorBoard, MIRROR_VERSION, targetLine } from "./mirror";
+import { isTestClientId, MIRROR_DAYS, mirrorBoard, MIRROR_VERSION, targetLine } from "./mirror";
+import { addDaysIso } from "./periods";
 import { plannedSessionFromRoutine } from "./planning";
 import { conditioningSetLabel } from "./session-labels";
 import type { Session, SetLog } from "./types";
@@ -92,11 +93,16 @@ function build(sessions: Session[], setLogs: SetLog[]) {
 }
 
 describe("mirrorBoard: which sessions", () => {
-  it("lists only sessions that are planned and dated today", () => {
+  it("lists sessions still planned, from today back through the last week", () => {
+    const weekAgo = addDaysIso(TODAY, -(MIRROR_DAYS - 1));
     const data = build(
       [
         session("s_now", alpha.id),
-        session("s_old", alpha.id, { date: YESTERDAY }),
+        // Left open yesterday: the launcher offers to resume it, and resuming keeps the date.
+        session("s_resumed", alpha.id, { date: YESTERDAY }),
+        session("s_week", beta.id, { date: weekAgo }),
+        session("s_older", beta.id, { date: addDaysIso(weekAgo, -1) }),
+        session("s_future", beta.id, { date: addDaysIso(TODAY, 1) }),
         session("s_done", beta.id, { status: "completed" }),
         session("s_skip", beta.id, { status: "skipped" }),
       ],
@@ -105,7 +111,11 @@ describe("mirrorBoard: which sessions", () => {
     const board = mirrorBoard(data, TODAY);
     expect(board.v).toBe(MIRROR_VERSION);
     expect(board.date).toBe(TODAY);
-    expect(board.sessions.map((s) => s.id)).toEqual(["s_now"]);
+    expect(Object.fromEntries(board.sessions.map((s) => [s.id, s.date]))).toEqual({
+      s_resumed: YESTERDAY,
+      s_now: TODAY,
+      s_week: weekAgo,
+    });
   });
 
   it("is empty, not an error, when nobody trains", () => {
@@ -165,8 +175,9 @@ describe("mirrorBoard: one session", () => {
   });
 
   it("gives each set the rest that follows it", () => {
-    const rest = Object.fromEntries(board().sets.map((x) => [x.id.replace("s1_", ""), x.restAfter]));
-    expect(rest).toEqual({
+    const rest = (done: readonly string[] = []) =>
+      Object.fromEntries(board(done).sets.map((x) => [x.id.replace("s1_", ""), x.restAfter]));
+    expect(rest()).toEqual({
       bench1: 180,
       bench2: 180,
       // Inside the superset the partner is the rest…
@@ -175,9 +186,21 @@ describe("mirrorBoard: one session", () => {
       knee2: null,
       // …and the row's rest applies once the pair hands on.
       hollow2: 45,
-      // Nothing follows the last set.
-      calf1: null,
+      // Last in the list, but with work left earlier the iPad still rests.
+      calf1: 60,
     });
+    // The last unfinished set ends the session: no rest after it.
+    const allButCalf = ["bench1", "bench2", "knee1", "hollow1", "knee2", "hollow2"];
+    expect(rest(allButCalf).calf1).toBeNull();
+  });
+
+  it("judges partner or not by the next unfinished set, as the iPad does", () => {
+    // Hollow hold 1 done out of turn: after knee raise 1 the iPad goes to
+    // knee raise 2, the same exercise, so the row's rest applies.
+    const s = board(["bench1", "bench2", "hollow1"]);
+    const knee1 = s.sets.find((x) => x.id === "s1_knee1")!;
+    expect(knee1.restAfter).toBe(45);
+    expect(s.currentId).toBe("s1_knee1");
   });
 
   it("carries the exercise, its implement, the set count, cues and the row's note", () => {
@@ -205,6 +228,47 @@ describe("mirrorBoard: one session", () => {
     expect(added.target).toBe("15 reps · blue band");
   });
 
+  it("says each only when more than one dumbbell moves", () => {
+    const { session: planned, sets } = plannedSessionFromRoutine(seed, alpha.id, "r_full_b", null, TODAY);
+    const loaded = sets.map((x) => (x.modalityId === "dumbbell" ? { ...x, weightLbs: 35 } : x));
+    const data = buildGymData({ ...seed, sessions: [...seed.sessions, planned], setLogs: [...seed.setLogs, ...loaded] });
+    const target = (name: string) => mirrorBoard(data, TODAY).sessions[0].sets.find((x) => x.exercise === name)!.target;
+    expect(target("Goblet Squat")).toMatch(/· 35 lb ·/); // one dumbbell, held at the chest
+    expect(target("Romanian Deadlift")).toMatch(/· 35 lb each ·/);
+  });
+
+  it("orders, rests and labels an added finisher as the iPad does", () => {
+    const { session: planned, sets } = plannedSessionFromRoutine(seed, alpha.id, "r_upper_bb", null, TODAY);
+    const own = new Set(seed.exercisesByRoutine.get("r_upper_bb")!.map((rx) => rx.exerciseId));
+    const finisher = seed.exercisesByRoutine.get("r_obliques_core")!;
+    expect(finisher.some((rx) => own.has(rx.exerciseId))).toBe(false);
+    // "Continue your workout?" appends the finisher's sets, grouped by exercise.
+    const added = finisher.flatMap((rx) =>
+      Array.from({ length: rx.sets }, (_, i) =>
+        set(`fin_${rx.exerciseId}_${i + 1}`, planned.id, 0, {
+          exerciseId: rx.exerciseId,
+          modalityId: rx.modalityId,
+          unilateralMode: rx.unilateralMode,
+          bandId: rx.modalityId === "band" ? "band_blue" : null,
+          bandRole: rx.bandRole,
+          reps: rx.repMax,
+          durationSeconds: rx.durationSeconds,
+          setNumber: i + 1,
+        }),
+      ),
+    );
+    const all = [...sets, ...added].map((x, i) => ({ ...x, position: i + 1 }));
+    const data = buildGymData({ ...seed, sessions: [...seed.sessions, planned], setLogs: [...seed.setLogs, ...all] });
+    const tail = mirrorBoard(data, TODAY).sessions[0].sets.slice(sets.length);
+
+    const [chop, twist, plank] = finisher.map((rx) => seed.exerciseById.get(rx.exerciseId)!.name);
+    expect(tail.map((x) => x.exercise)).toEqual([chop, twist, plank, chop, twist, plank, chop, twist, plank]);
+    // No rest inside the circuit; the row's 45 s once it hands back.
+    expect(tail.map((x) => x.restAfter)).toEqual([null, null, null, null, null, null, null, null, 45]);
+    expect(tail[0].note).toBe(finisher[0].notes);
+    expect(tail[1].target).toBe("16 reps · BW");
+  });
+
   it("reads a session built by the app's own planner", () => {
     const { session: planned, sets } = plannedSessionFromRoutine(seed, alpha.id, "r_upper_bb", null, TODAY);
     const data = buildGymData({ ...seed, sessions: [...seed.sessions, planned], setLogs: [...seed.setLogs, ...sets] });
@@ -227,8 +291,8 @@ describe("targetLine", () => {
     expect(targetLine({ ...planned, reps: 6, completed: true }, bench)).toBe("6 reps · 135 lb");
   });
 
-  it("drops the RIR on a warm-up set", () => {
-    expect(targetLine(set("a", "s", 1, { reps: 8, weightLbs: 95, isWarmup: true }), bench)).toBe("5–8 reps · 95 lb");
+  it("shows a warm-up set's own reps, with no RIR", () => {
+    expect(targetLine(set("a", "s", 1, { reps: 10, weightLbs: 95, isWarmup: true }), bench)).toBe("10 reps · 95 lb");
   });
 
   it("uses the set's own reps when the row has no range, or there is no row", () => {
@@ -240,7 +304,8 @@ describe("targetLine", () => {
   it("says dumbbells are per hand and reps per side", () => {
     const rdl = re(ROUTINE, 9, "romanian_deadlift", "dumbbell", { repMin: 10, repMax: 12, targetRir: 3 });
     const dumbbell = set("a", "s", 1, { exerciseId: "romanian_deadlift", modalityId: "dumbbell", reps: 12, weightLbs: 50 });
-    expect(targetLine(dumbbell, rdl)).toBe("10–12 reps · 50 lb each · RIR 3");
+    expect(targetLine(dumbbell, rdl, 2)).toBe("10–12 reps · 50 lb each · RIR 3");
+    expect(targetLine(dumbbell, rdl, 1)).toBe("10–12 reps · 50 lb · RIR 3");
     const oneSide = set("a", "s", 1, { exerciseId: "woodchopper", modalityId: "band", bandId: "band_blue", bandRole: "resistance", reps: 8, unilateralMode: "single_side" });
     expect(targetLine(oneSide, undefined)).toBe("8 reps/side · blue band");
   });

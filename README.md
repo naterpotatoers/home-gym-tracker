@@ -71,15 +71,18 @@ exercise PUT must send role scores (10/7/4/2), which the built-ins' hand-tuned
 scores aren't. Don't edit a routine through the API while it's open in the
 editor: the editor saves its whole row list and would overwrite the change.
 
-**Wall display:** `GET /api/v1/mirror` returns today's running sessions ready
-to draw: per person the routine, sets done, the current set, and every set in
+**Wall display:** `GET /api/v1/mirror` returns the running sessions (still
+`planned`, started today or in the six days before, since Resume keeps a
+session's date) ready to draw: per person the routine, sets done, the current set, and every set in
 the order it is performed with its target line, cues and the rest that
 follows it. A second screen in the gym polls it (every 2 s while someone
 trains), so it reads only the rows those sessions touch instead of the whole
 snapshot. The shape is `MirrorBoard` in `src/lib/mirror.ts`; its `v` field
 goes up when the shape changes. The database doesn't record which set is
 current or when a rest began (both live on the iPad), so the current set is
-the first unfinished one and the display times the rest itself. The e2e
+the first unfinished one and the display times the rest itself. Finishers
+added on the iPad are recognised from the sets, as the continue prompt does,
+so they are ordered and rested as there. The e2e
 suite's people are left out unless you add `?test=1`.
 
 ```bash
