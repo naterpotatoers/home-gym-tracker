@@ -34,7 +34,7 @@ export default async function Home() {
               <li key={date}>
                 <Link
                   href={`/workout/group/board?s=${sessionIds.join(",")}`}
-                  className="flex min-h-11 flex-wrap items-center gap-2 rounded-xl border border-accent/50 bg-accent-soft px-4 py-3 text-sm hover:bg-accent/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+                  className="flex min-h-11 flex-wrap items-center gap-2 rounded-xl border border-accent px-4 py-3 text-sm hover:bg-current/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
                 >
                   <PlayIcon size={16} />
                   <span className="font-semibold text-accent-text">Resume group board</span>

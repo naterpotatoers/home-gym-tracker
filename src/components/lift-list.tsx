@@ -49,7 +49,7 @@ export function LiftList({ rows }: { rows: LiftListRow[] }) {
               scroll={false}
               aria-current={r.selected ? "true" : undefined}
               className={`flex min-h-11 items-center gap-2 rounded-md px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60 ${
-                r.selected ? "bg-accent-soft" : "hover:bg-current/5"
+                r.selected ? "ring-1 ring-inset ring-accent" : "hover:bg-current/5"
               }`}
             >
               <ColorDot color={r.groupColor} />

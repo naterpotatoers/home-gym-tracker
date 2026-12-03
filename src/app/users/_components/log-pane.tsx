@@ -76,7 +76,7 @@ export function LogPane({
       <Card>
         <h2 className="mb-3 text-lg font-semibold">Food</h2>
         {nutrition === null ? (
-          <p className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs">
+          <p className="rounded-md border border-warning px-3 py-2 text-xs">
             The nutrition tables don&apos;t exist yet — run{" "}
             <code className="font-mono">supabase/schema.sql</code> in the Supabase
             SQL editor once, then reload.

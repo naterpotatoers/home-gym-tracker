@@ -14,6 +14,7 @@ import {
   stallChipLabel,
   nextIncomplete,
   performOrder,
+  planLabel,
   resolveCursor,
   rxLabel,
   supersetGroups,
@@ -184,6 +185,11 @@ describe("rxLabel", () => {
     expect(rxLabel(rx({ repMin: 8, repMax: 12 }))).toBe("3×8–12 @ RIR 2 · rest 90s");
     expect(rxLabel(rx({ durationSeconds: 30, targetRir: null }))).toBe("3×30s · rest 90s");
   });
+
+  it("planLabel: the same plan without the rest, for the live screens", () => {
+    expect(planLabel(rx({ repMin: 8, repMax: 12 }))).toBe("3×8–12 @ RIR 2");
+    expect(planLabel(rx({ durationSeconds: 30, targetRir: null }))).toBe("3×30s");
+  });
 });
 
 describe("upcomingFoldIndex", () => {
@@ -335,8 +341,8 @@ describe("bike warm-up prescription", () => {
     expect(restAfterLog(bike(true), undefined, [finisher], new Map())).toBe(60);
     const piece = (intervalScheme: string | null, durationSeconds: number) =>
       ({ conditioning: { ...EMPTY_TARGET, intervalScheme }, durationSeconds }) as SetLog;
-    expect(warmupRxLabel(BIKE_WARMUP_RX, piece("8x20/10", 240))).toBe("8 × 20/10 · warm-up, RPE 5–6 · rest 60s");
-    expect(warmupRxLabel(BIKE_WARMUP_RX, piece(null, 300))).toBe("5:00 steady · warm-up, RPE 5–6 · rest 60s");
+    expect(warmupRxLabel(piece("8x20/10", 240))).toBe("8 × 20/10 · warm-up, RPE 5–6");
+    expect(warmupRxLabel(piece(null, 300))).toBe("5:00 steady · warm-up, RPE 5–6");
   });
 
   const bikeBlock = (isWarmup: boolean) => ({
@@ -359,13 +365,11 @@ describe("bike warm-up prescription", () => {
     expect(blockPrescription([finisher], { ...bikeBlock(true), sets: [] })).toBe(finisher);
   });
 
-  it("blockRxLine: the warm-up's line, a bike piece without its target, a lift's rx", () => {
-    expect(blockRxLine(BIKE_WARMUP_RX, bikeBlock(true), true)).toBe("8 × 20/10 · warm-up, RPE 5–6 · rest 60s");
-    expect(blockRxLine(finisher, bikeBlock(false), true)).toBe("8 × 20/10 · rest 120s");
+  it("blockRxLine: the warm-up's line, a bike piece without its target, a lift's plan — never the rest", () => {
+    expect(blockRxLine(BIKE_WARMUP_RX, bikeBlock(true), true)).toBe("8 × 20/10 · warm-up, RPE 5–6");
+    expect(blockRxLine(finisher, bikeBlock(false), true)).toBe("8 × 20/10");
     const row = { ...squat, sets: 3, repMin: 5, repMax: 5, durationSeconds: null, targetRir: 2, conditioning: null };
-    expect(blockRxLine(row, { exerciseId: "squat", modalityId: "barbell", sets: [] }, false)).toBe(
-      "3×5 @ RIR 2 · rest 150s",
-    );
+    expect(blockRxLine(row, { exerciseId: "squat", modalityId: "barbell", sets: [] }, false)).toBe("3×5 @ RIR 2");
     expect(blockRxLine(undefined, bikeBlock(false), true)).toBeNull();
   });
 });

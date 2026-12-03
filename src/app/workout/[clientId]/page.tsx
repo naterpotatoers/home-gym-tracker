@@ -77,7 +77,7 @@ export default async function ClientWorkoutPage({
                   {status.days.map((day) => (
                     <tr
                       key={day.date}
-                      className={`border-b border-border ${day.isToday ? "bg-accent-soft" : ""}`}
+                      className="border-b border-border"
                     >
                       <Td>
                         <span className="font-mono text-xs text-muted">

@@ -87,13 +87,20 @@ export function schemeLabel(rx: RoutineExercise): string {
   return `${rx.sets}×${rx.repMax ?? rx.repMin ?? "?"}`;
 }
 
-/** "3×10 @ RIR 2 · rest 90s" — the scheme plus intensity and rest. `bike`:
- *  a conditioning row even with no scheme or target saved yet. */
+/** "3×10 @ RIR 2" — the scheme plus intensity, no rest: the live screens'
+ *  plan line, where the rest shows as the countdown once it starts. */
+export function planLabel(rx: RoutineExercise): string {
+  return `${schemeLabel(rx)}${rx.targetRir !== null ? ` @ RIR ${rx.targetRir}` : ""}`;
+}
+
+/** "3×10 @ RIR 2 · rest 90s" — the scheme plus intensity and rest, for the
+ *  routine editor. `bike`: a conditioning row even with no scheme or target
+ *  saved yet. */
 export function rxLabel(rx: RoutineExercise, bike = Boolean(rx.conditioning)): string {
   if (bike) {
     return `${schemeLabel({ ...rx, conditioning: rx.conditioning ?? EMPTY_TARGET })} · rest ${rx.restSeconds}s`;
   }
-  return `${schemeLabel(rx)}${rx.targetRir !== null ? ` @ RIR ${rx.targetRir}` : ""} · rest ${rx.restSeconds}s`;
+  return `${planLabel(rx)} · rest ${rx.restSeconds}s`;
 }
 
 /** First index at or after `from` that isn't completed. Forward-only: never
@@ -169,15 +176,12 @@ export function blockPrescription(
   return prescriptionFor(prescriptions, { exerciseId: block.exerciseId, modalityId: block.modalityId });
 }
 
-/** "8 × 20/10 · warm-up, RPE 3–4 · rest 60s" — the warm-up's rx line, from
- *  the warm-up set itself (each person's piece rolls forward, so the shape
- *  isn't fixed); the prescription supplies the rest. */
-export function warmupRxLabel(
-  rx: Pick<RoutineExercise, "restSeconds">,
-  piece: Pick<SetLog, "conditioning" | "durationSeconds">,
-): string {
+/** "8 × 20/10 · warm-up, RPE 3–4" — the warm-up's rx line, from the warm-up
+ *  set itself (each person's piece rolls forward, so the shape isn't fixed).
+ *  No rest: the countdown shows it once it starts. */
+export function warmupRxLabel(piece: Pick<SetLog, "conditioning" | "durationSeconds">): string {
   const shape = pieceLabel(piece.conditioning?.intervalScheme ?? null, piece.durationSeconds);
-  return `${shape} · warm-up, ${WARMUP_EFFORT} · rest ${rx.restSeconds}s`;
+  return `${shape} · warm-up, ${WARMUP_EFFORT}`;
 }
 
 type BlockFields = {
@@ -187,20 +191,18 @@ type BlockFields = {
 };
 
 /** The rx line under an open block's name, null without a prescription: the
- *  warm-up's own line; a bike piece's shape and rest only (each person's
- *  target is on their piece, so the row's default isn't repeated); else the
- *  lift's rxLabel. */
+ *  warm-up's own line; a bike piece's shape only (each person's target is on
+ *  their piece, so the row's default isn't repeated); else the lift's
+ *  planLabel. Never the rest: the countdown says it once it starts. */
 export function blockRxLine(
   rx: RoutineExercise | undefined,
   block: BlockFields,
   isBike: boolean,
 ): string | null {
   if (!rx) return null;
-  if (isBikeWarmupBlock(block)) return warmupRxLabel(rx, block.sets[0]);
-  if (isBike) {
-    return `${pieceLabel(rx.conditioning?.intervalScheme ?? null, rx.durationSeconds)} · rest ${rx.restSeconds}s`;
-  }
-  return rxLabel(rx);
+  if (isBikeWarmupBlock(block)) return warmupRxLabel(block.sets[0]);
+  if (isBike) return pieceLabel(rx.conditioning?.intervalScheme ?? null, rx.durationSeconds);
+  return planLabel(rx);
 }
 
 /** A block's stall hint — only while it has sets left to log: a finished

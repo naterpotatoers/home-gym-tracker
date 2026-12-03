@@ -58,14 +58,14 @@ export function WorkoutLauncher({ rows }: { rows: LauncherRow[] }) {
     <form action={startGroupFromForm} className="mt-6">
       {/* One row per person — name, plan and Program link on one line at
           sm+ (the plan drops below the name on phones). The left edge wears
-          the client's color; the selected rows get the accent wash. */}
+          the client's color; the checkbox says who is in (no tinted rows). */}
       <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
         {rows.map((row) => {
           const on = checked.has(row.clientId);
           return (
             <li
               key={row.clientId}
-              className={`border-l-4 px-3 py-1.5 transition-colors ${on ? "bg-accent-soft" : ""}`}
+              className="border-l-4 px-3 py-1.5"
               style={{ borderLeftColor: row.color ?? "transparent" }}
             >
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -170,7 +170,7 @@ function ProgramFinished({
       }
     });
   return (
-    <div className="mt-1 mb-1 rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-sm">
+    <div className="mt-1 mb-1 rounded-lg border border-success px-3 py-2 text-sm">
       <p>
         <span className="font-semibold text-success-text">
           <span className="mr-1 inline-block align-[-2px]">

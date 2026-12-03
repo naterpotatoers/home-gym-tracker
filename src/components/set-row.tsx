@@ -89,10 +89,9 @@ export function SetRow({
 
   if (!active) {
     return (
+      // Logged is the green ✓, not a tinted row.
       <div
-        className={`flex min-h-11 items-center gap-1.5 rounded-lg px-1 ${
-          set.completed ? "bg-success/10" : ""
-        } ${set.isWarmup ? "opacity-70" : ""}`}
+        className={`flex min-h-11 items-center gap-1.5 rounded-lg px-1 ${set.isWarmup ? "opacity-70" : ""}`}
       >
         <span
           className={`w-6 shrink-0 text-center font-mono text-xs ${
@@ -141,8 +140,9 @@ export function SetRow({
   return (
     <div
       // Layout follows the CARD's width (the block list is the @container),
-      // not the viewport: one line when the row fits, else two lines.
-      className={`grid grid-cols-2 items-start gap-x-2 gap-y-1.5 rounded-lg border-2 border-accent/60 bg-accent-soft px-1.5 py-1.5 @min-[27rem]:grid-cols-[auto_auto_1fr] ${
+      // not the viewport: one line when the row fits, else two lines. The set
+      // being entered is outlined, not tinted.
+      className={`grid grid-cols-2 items-start gap-x-2 gap-y-1.5 rounded-lg border-2 border-accent px-1.5 py-1.5 @min-[27rem]:grid-cols-[auto_auto_1fr] ${
         set.isWarmup ? "opacity-80" : ""
       }`}
     >

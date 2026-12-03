@@ -61,15 +61,18 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0b0e13;
-    --surface: #12161d;
-    --surface-alt: #1f2531;
-    --surface-input: #1c222b;
+    /* Charcoal, not near-black (lifted a step, Dec 2026): each surface sits
+       about .05 OKLab lightness above the old one, same steps between them.
+       layout.tsx's dark themeColor is --background. */
+    --background: #161a21;
+    --surface: #1f242c;
+    --surface-alt: #2c333f;
+    --surface-input: #2a303a;
     --foreground: #e7eaf0;
     --muted: #98a2b3;
-    --border: #262d38;
-    --border-strong: #39424f;
-    --track: #262d38;
+    --border: #353d49;
+    --border-strong: #4a5361;
+    --track: #353d49;
 
     /* White on #3987e5 fails AA — the primary button flips to dark ink. */
     --accent: #3987e5;
@@ -86,9 +89,12 @@
     --success: #22b04b;
     --warning: #e0a025;
     --danger: #e05252;
-    --success-text: #22b04b;
-    --warning-text: #e0a025;
-    --danger-text: #e05252;
+    /* Text is a step lighter than its fill: the fills fall under AA on the
+       lifted surfaces, worst as small tag text on a /15 tint over
+       surface-alt. These keep ≥4.8:1 there. */
+    --success-text: #3ccb66;
+    --warning-text: #f0b94a;
+    --danger-text: #ef7373;
     --danger-fg: #0b0e13;
 
     --scrim: rgb(0 0 0 / 0.6);

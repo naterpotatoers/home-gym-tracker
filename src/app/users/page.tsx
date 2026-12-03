@@ -51,7 +51,7 @@ export default async function UsersPage({
   const today = localTodayIso();
 
   const migrationNote = data.clientsSource === "seed" && (
-    <p className="mb-6 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs">
+    <p className="mb-6 rounded-md border border-warning px-3 py-2 text-xs">
       The clients table doesn&apos;t exist yet — run{" "}
       <code className="font-mono">supabase/schema.sql</code> in the Supabase
       SQL editor. Until then this page is read-only.

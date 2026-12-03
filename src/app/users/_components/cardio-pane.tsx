@@ -30,7 +30,7 @@ export function CardioPane({
   return (
     <>
       {data.runsSource === "missing" ? (
-        <p className="mt-6 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs">
+        <p className="mt-6 rounded-md border border-warning px-3 py-2 text-xs">
           Running isn&apos;t set up yet — run{" "}
           <code className="font-mono">supabase/migrations/2026-11-07-runs.sql</code> in the Supabase SQL editor,
           then reload.

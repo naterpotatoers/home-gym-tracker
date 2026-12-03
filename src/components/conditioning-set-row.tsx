@@ -114,9 +114,8 @@ export function ConditioningSetRow({
 
   if (!active) {
     return (
-      <div
-        className={`flex min-h-11 items-center gap-1.5 rounded-lg px-1 ${set.completed ? "bg-success/10" : ""}`}
-      >
+      // Logged is the green ✓, not a tinted row.
+      <div className="flex min-h-11 items-center gap-1.5 rounded-lg px-1">
         <span
           className={`w-6 shrink-0 text-center font-mono text-xs ${
             set.completed ? "font-semibold text-success-text" : "text-muted"
@@ -150,7 +149,7 @@ export function ConditioningSetRow({
   const verdict = log.avgWatts !== null && last ? vsLastLabel(log.avgWatts, last) : null;
 
   return (
-    <div className="space-y-2.5 rounded-lg border-2 border-accent/60 bg-accent-soft px-2 py-2">
+    <div className="space-y-2.5 rounded-lg border-2 border-accent px-2 py-2">
       {/* The plan: the piece, and the target big — what you call out on the
           floor. */}
       <div className="flex flex-wrap items-start gap-x-3 gap-y-2">

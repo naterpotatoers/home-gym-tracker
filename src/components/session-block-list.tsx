@@ -30,14 +30,16 @@ import type { Block } from "@/lib/set-blocks";
 import type { BandRole, Exercise, RoutineExercise, SetLog } from "@/lib/types";
 import { isBikeWarmupBlock } from "@/lib/warmup";
 
-/** The "rest m:ss" / "ready" status pair — same chips on the solo runner's
- *  header and each group-board card. */
+/** The rest countdown / "ready" status pair — same chips on the solo runner's
+ *  header and each group-board card. The countdown stands alone in the rest
+ *  colour (a number counting down is a rest); screen readers hear "rest". */
 export function RestReadyChips({ flow }: { flow: SessionFlow }) {
   return (
     <>
       {flow.resting && flow.restSecondsLeft !== null && (
         <span className="font-mono text-xs font-semibold text-warning-text">
-          rest {mmss(flow.restSecondsLeft)}
+          <span className="sr-only">rest </span>
+          {mmss(flow.restSecondsLeft)}
         </span>
       )}
       {flow.ready && (

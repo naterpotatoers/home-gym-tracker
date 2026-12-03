@@ -6,7 +6,7 @@ import { useFinisherAddOns } from "@/components/continue-prompt";
 import { CheckIcon, TrashIcon } from "@/components/icons";
 import { FinishPanel, type FinishPayload } from "@/components/finish-panel";
 import { RestReadyChips, SessionBlockList } from "@/components/session-block-list";
-import { BackLink, Button, ErrorText, NumberInput } from "@/components/ui";
+import { BackLink, Button, clientCardStyle, ErrorText, NumberInput } from "@/components/ui";
 import { useSessionClock } from "@/components/use-session-clock";
 import { useSessionFlow } from "@/components/use-session-flow";
 import { useSetEditor } from "@/components/use-set-editor";
@@ -47,6 +47,7 @@ export function WorkoutRunner({
   catalog,
   clientName,
   routineName,
+  color = null,
   recentKeys,
   history,
   bikeHistory = [],
@@ -60,6 +61,8 @@ export function WorkoutRunner({
   catalog: ExerciseCatalog;
   clientName: string;
   routineName: string;
+  /** The person's card colour: the list is wrapped in it, as on the board. */
+  color?: string | null;
   recentKeys?: string[];
   /** Last sessions per variant, for each block's "Last" line. */
   history?: Record<string, VariantSessionSummary[]>;
@@ -152,7 +155,7 @@ export function WorkoutRunner({
         {editor.error && !finishing && <ErrorText>{editor.error}</ErrorText>}
       </div>
 
-      <div className="mt-4 rounded-xl border border-border bg-surface p-2 sm:p-3">
+      <div className="mt-4 rounded-xl border-2 bg-surface p-2 sm:p-3" style={clientCardStyle(color, flow.ready)}>
         <SessionBlockList
           editor={editor}
           flow={flow}

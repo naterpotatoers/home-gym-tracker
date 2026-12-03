@@ -8,6 +8,7 @@ import { useSessionClock } from "@/components/use-session-clock";
 import { useWakeLock } from "@/components/use-wake-lock";
 import type { ExerciseCatalog } from "@/lib/exercise-catalog";
 import type { LivePerson } from "@/lib/live-session";
+import { mmss } from "@/lib/periods";
 import type { Variant } from "@/lib/queries";
 
 export type BoardPerson = LivePerson;
@@ -19,6 +20,8 @@ export type CardStatus = {
   resting: boolean;
   ready: boolean;
   finished: boolean;
+  /** When the running rest ends (epoch ms): the tab counts down to it. */
+  restUntil: number | null;
 };
 
 function sameStatus(a: CardStatus | undefined, b: CardStatus): boolean {
@@ -28,7 +31,8 @@ function sameStatus(a: CardStatus | undefined, b: CardStatus): boolean {
     a.total === b.total &&
     a.resting === b.resting &&
     a.ready === b.ready &&
-    a.finished === b.finished
+    a.finished === b.finished &&
+    a.restUntil === b.restUntil
   );
 }
 
@@ -100,11 +104,13 @@ export function GroupBoard({
             const id = person.session.id;
             const status = statuses[id];
             const isSelected = id === selected;
+            const restLeft =
+              status?.restUntil != null && now > 0 ? Math.ceil((status.restUntil - now) / 1000) : null;
             const state = person.finished || status?.finished
               ? "done"
               : status?.ready
                 ? "ready"
-                : status?.resting
+                : status?.resting && restLeft !== null && restLeft > 0
                   ? "rest"
                   : null;
             return (
@@ -123,18 +129,15 @@ export function GroupBoard({
                     {status.done}/{status.total}
                   </span>
                 )}
-                {state && (
-                  <span
-                    className={`text-xs font-semibold ${
-                      isSelected
-                        ? ""
-                        : state === "ready" || state === "done"
-                          ? "text-success-text"
-                          : "text-warning-text"
-                    }`}
-                  >
-                    {state}
+                {/* A countdown alone means resting (the card says it the same
+                    way); screen readers hear "rest". */}
+                {state === "rest" && restLeft !== null ? (
+                  <span className="font-mono text-xs font-semibold text-warning-text">
+                    <span className="sr-only">rest </span>
+                    {mmss(restLeft)}
                   </span>
+                ) : (
+                  state && <span className="text-xs font-semibold text-success-text">{state}</span>
                 )}
               </button>
             );

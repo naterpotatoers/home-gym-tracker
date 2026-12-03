@@ -39,7 +39,7 @@ export default async function ExercisesPage({
   const initialMuscle = raw.muscle && isMuscleId(raw.muscle) ? raw.muscle : null;
 
   const migrationNote = readOnly && (
-    <p className="mb-6 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs">
+    <p className="mb-6 rounded-md border border-warning px-3 py-2 text-xs">
       The exercise tables don&apos;t exist yet — run{" "}
       <code className="font-mono">supabase/schema.sql</code> in the
       Supabase SQL editor once, then import the catalog here. Until then this

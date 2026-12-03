@@ -6,7 +6,7 @@ import { useFinisherAddOns } from "@/components/continue-prompt";
 import { FinishPanel, type FinishPayload } from "@/components/finish-panel";
 import { CheckIcon } from "@/components/icons";
 import { RestReadyChips, SessionBlockList } from "@/components/session-block-list";
-import { Button, Chip, clientBorderStyle, ColorDot, ErrorText } from "@/components/ui";
+import { Button, Chip, clientCardStyle, ColorDot, ErrorText } from "@/components/ui";
 import type { BoardPerson, CardStatus } from "@/components/group-board";
 import { useSessionFlow } from "@/components/use-session-flow";
 import { useSetEditor } from "@/components/use-set-editor";
@@ -48,7 +48,7 @@ export function GroupPersonCard({
 }) {
   const pad = tight ? "p-2" : "p-2 sm:p-3";
   const bleed = tight ? "-mx-2 px-2" : "-mx-2 px-2 sm:-mx-3 sm:px-3";
-  const { session, initialSets, prescriptions, clientName, routineName, color } = person;
+  const { session, initialSets, prescriptions, clientName, color } = person;
   const editor = useSetEditor(session, initialSets, catalog, {
     stalls: person.stalls,
     finishers: person.finishers,
@@ -82,9 +82,12 @@ export function GroupPersonCard({
   const ready = flow.ready && !finished;
 
   const total = editor.sets.length;
+  // When the rest ends, not the seconds left: it changes only on LOG, and the
+  // board counts down from it on its own clock.
+  const restUntil = finished ? null : flow.restUntil;
   useEffect(() => {
-    onStatus(session.id, { done: doneCount, total, resting, ready, finished });
-  }, [onStatus, session.id, doneCount, total, resting, ready, finished]);
+    onStatus(session.id, { done: doneCount, total, resting, ready, finished, restUntil });
+  }, [onStatus, session.id, doneCount, total, resting, ready, finished, restUntil]);
 
   async function handleFinish(payload: FinishPayload) {
     setFinishBusy(true);
@@ -110,11 +113,13 @@ export function GroupPersonCard({
       <div
         role="region"
         aria-label={`${clientName}'s workout`}
-        className="flex flex-wrap items-center gap-2 rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm"
+        className="flex flex-wrap items-center gap-2 rounded-xl border-2 bg-surface px-4 py-3 text-sm"
+        style={clientCardStyle(color)}
       >
         <ColorDot color={color} size="md" />
         <span className="font-semibold">{clientName}</span>
-        <span className="text-muted">done · {doneCount} sets</span>
+        <span className="font-semibold text-success-text">✓ done</span>
+        <span className="text-muted">· {doneCount} sets</span>
         {finishedAs.rpe !== null && <Chip>RPE {finishedAs.rpe}</Chip>}
         {finishedAs.condition && <Chip>felt {finishedAs.condition}</Chip>}
         <Link
@@ -131,10 +136,10 @@ export function GroupPersonCard({
     <div
       role="region"
       aria-label={`${clientName}'s workout`}
-      className={`flex h-full flex-col rounded-xl border bg-surface ${pad} ${
-        ready ? "border-accent ring-1 ring-accent" : "border-border"
-      }`}
-      style={ready ? undefined : clientBorderStyle(color)}
+      // Wrapped in the person's own colour; the frame doubles when their rest
+      // runs out (not the accent: one client colour is that same blue).
+      className={`flex h-full flex-col rounded-xl border-2 bg-surface ${pad}`}
+      style={clientCardStyle(color, ready)}
     >
       {/* Who + progress — only this dims while resting, so the sets stay
           readable (and editable) between sets. */}
@@ -144,9 +149,8 @@ export function GroupPersonCard({
         }`}
       >
         <ColorDot color={color} size="md" />
-        <span className="font-semibold">{clientName}</span>
-        <span className="min-w-0 flex-1 truncate text-xs text-muted">{routineName}</span>
-        <span className="shrink-0 font-mono text-xs text-muted">
+        <span className="min-w-0 truncate font-semibold">{clientName}</span>
+        <span className="ml-auto shrink-0 font-mono text-xs text-muted">
           {doneCount}/{editor.sets.length}
         </span>
         <RestReadyChips flow={flow} />

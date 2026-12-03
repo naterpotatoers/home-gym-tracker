@@ -352,12 +352,15 @@ export function Caret() {
 }
 
 /** The app's selected/unselected chip-button vocabulary — tabs, filters,
- *  person switchers. */
+ *  person switchers. Selected is an outline and accent text, never a tinted
+ *  fill (fills washed the text out, worst in dark mode). The border is always
+ *  there, transparent when unselected, so selecting never shifts the layout;
+ *  it is a border rather than a ring so it can't clash with the focus ring. */
 export function chipClass(selected: boolean, extra = "min-h-11 px-3 text-xs"): string {
-  return `inline-flex cursor-pointer items-center gap-1.5 rounded-md ${FOCUS_RING} ${extra} ${
+  return `inline-flex cursor-pointer items-center gap-1.5 rounded-md border ${FOCUS_RING} ${extra} ${
     selected
-      ? "bg-accent-soft font-semibold text-accent-text"
-      : "text-muted hover:bg-current/5 hover:text-foreground"
+      ? "border-accent font-semibold text-accent-text"
+      : "border-transparent text-muted hover:bg-current/5 hover:text-foreground"
   }`;
 }
 
@@ -398,7 +401,7 @@ export function toggleChipClass(
 ): string {
   return `cursor-pointer border disabled:cursor-default ${FOCUS_RING} ${extra} ${
     pressed
-      ? "border-accent bg-accent-soft font-semibold text-accent-text"
+      ? "border-accent bg-surface font-semibold text-accent-text"
       : "border-border-strong bg-surface text-muted hover:text-foreground"
   }`;
 }
@@ -451,11 +454,23 @@ export function recapSetClass(completed: boolean): string {
   return completed ? "opacity-80" : SKIPPED_SET_CLASS;
 }
 
-/** Border tint for person-colored cards — one blend everywhere. */
+/** Border tint for person-colored blocks (the recap) — one blend everywhere. */
 export function clientBorderStyle(color: string | null): React.CSSProperties | undefined {
   return color
     ? { borderColor: `color-mix(in oklab, ${color} 50%, var(--border))` }
     : undefined;
+}
+
+/** A person's live workout card (board card, solo runner), with `border-2`:
+ *  wrapped in their own colour at full strength, so who is who reads at a
+ *  glance. `ready` (their rest ran out) doubles the frame in the same colour;
+ *  never the accent, which one client colour equals. No colour: the strong
+ *  border, and the accent for ready. */
+export function clientCardStyle(color: string | null, ready = false): React.CSSProperties {
+  return {
+    borderColor: color ?? "var(--border-strong)",
+    boxShadow: ready ? `0 0 0 2px ${color ?? "var(--accent)"}` : undefined,
+  };
 }
 
 export function Th({ children, numeric }: { children: React.ReactNode; numeric?: boolean }) {

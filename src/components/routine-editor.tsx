@@ -156,7 +156,7 @@ function RepTargets({
   const segment = (active: boolean) =>
     `min-h-9 cursor-pointer px-2 text-[11px] pointer-coarse:min-h-11 pointer-coarse:px-3 ${FOCUS_RING} focus-visible:ring-inset ${
       active
-        ? "bg-accent-soft font-semibold text-accent-text"
+        ? "font-semibold text-accent-text ring-1 ring-inset ring-accent"
         : "text-muted hover:bg-current/5 hover:text-foreground"
     }`;
 
@@ -412,9 +412,7 @@ export function RoutineEditor({
               <li
                 key={row.rowKey}
                 // Left edge = primary muscle group (legend above).
-                className={`border-l-4 first:rounded-tl-xl last:rounded-bl-xl ${
-                  open ? "bg-accent-soft/60" : ""
-                }`}
+                className="border-l-4 first:rounded-tl-xl last:rounded-bl-xl"
                 style={{ borderLeftColor: color ?? "transparent" }}
               >
                 <div className="flex items-center gap-1 pr-1">

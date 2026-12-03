@@ -179,6 +179,8 @@ export function useSessionFlow(
     shownKey,
     /** Variant key → superset label, for paired-block display. */
     supersets,
+    /** When the running rest ends (epoch ms), null when none was started. */
+    restUntil,
     restSecondsLeft,
     resting,
     ready,
