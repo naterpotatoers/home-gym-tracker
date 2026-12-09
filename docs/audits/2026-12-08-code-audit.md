@@ -150,3 +150,30 @@ Not audit findings, listed so this document matches the branch:
   `2026-12-08-blood-pressure.sql`.
 - `cardioWeekLine` moved to `src/lib/cardio.ts` and now covers runs, walks and
   bike pieces.
+
+## Still open on this branch (as of 2026-12-08)
+
+The branch `cleanup-walks-bp` is committed locally and not pushed. What is
+left before it can be called done:
+
+1. **Run the migrations** in the Supabase SQL editor, in any order:
+   `2026-12-08-walks.sql`, `2026-12-08-blood-pressure.sql`, and optionally
+   `2026-12-08-drop-fill-exercise-cues.sql`. Until then the Cardio and Log
+   tabs show a "run this file" note and the forms return the same message.
+2. **Test the write paths**, which could not run without the tables: log a
+   walk with and without miles, check the next form starts at the last
+   distance, delete it; log a reading for today and for a past day, check the
+   category word, the 30-day average and the legend, delete it.
+3. **Look at the new forms at phone width and in light mode.** Both were only
+   seen at desktop width in dark mode. The walk list, the blood-pressure form
+   and its history were seen with temporary sample data in a local build, not
+   with real rows.
+4. **Decide on the legend's last sentence** (`bp-history.tsx`). It quotes the
+   American Heart Association's guidance for a reading over 180/120
+   (re-measure, contact a doctor, call 911 with symptoms). This was not asked
+   for; remove it if the legend should only explain the categories.
+
+What was checked: `npm run verify` (626 unit tests, build) and `npm run e2e`
+(11 of 11 against the live database) pass on the final commit; the Cardio and
+Log tabs load and show their notes on the un-migrated database, and the walk
+form returns the "run the migration" message.
