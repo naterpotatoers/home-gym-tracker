@@ -1,6 +1,7 @@
 import { exerciseLookup, groupBy } from "./exercise-catalog";
 import type {
   Assignment,
+  BpReading,
   Client,
   Exercise,
   ExerciseModality,
@@ -14,6 +15,7 @@ import type {
   Session,
   Run,
   SetLog,
+  Walk,
   WeighIn,
 } from "./types";
 
@@ -42,6 +44,14 @@ export type GymData = {
    *  shows a run-the-SQL note. */
   runsSource: "database" | "missing";
   runs: readonly Run[];
+  /** "missing" until 2026-12-08-walks.sql has run — the Cardio tab shows a
+   *  run-the-SQL note where walks would be. */
+  walksSource: "database" | "missing";
+  walks: readonly Walk[];
+  /** "missing" until 2026-12-08-blood-pressure.sql has run — the Log tab
+   *  shows a run-the-SQL note where blood pressure would be. */
+  bpSource: "database" | "missing";
+  bpReadings: readonly BpReading[];
   exercises: readonly Exercise[];
   exerciseMuscleScores: readonly ExerciseMuscleScore[];
   exerciseModalities: readonly ExerciseModality[];
@@ -93,6 +103,10 @@ export type GymTables = Pick<
   | "foodLogs"
   | "runsSource"
   | "runs"
+  | "walksSource"
+  | "walks"
+  | "bpSource"
+  | "bpReadings"
 >;
 
 export function buildGymData(tables: GymTables): GymData {

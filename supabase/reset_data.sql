@@ -29,7 +29,7 @@ truncate table set_logs, sessions, assignments;
 --    missing) until you add people back at /users. Everything with a
 --    client_id references clients, so their history goes with them:
 -- ---------------------------------------------------------------------------
--- truncate table clients, runs, weigh_ins, food_logs, set_logs, sessions, assignments;
+-- truncate table clients, runs, walks, bp_readings, weigh_ins, food_logs, set_logs, sessions, assignments;
 
 -- ---------------------------------------------------------------------------
 -- 5. OPTIONAL: also wipe the exercise catalog. Because the tables still

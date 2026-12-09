@@ -352,6 +352,35 @@ export type WeighIn = {
   bodyweightLbs: number;
 };
 
+/** One walk, logged by hand afterwards. Kept apart from runs: time first,
+ *  distance only when known, and never part of running mileage. */
+export type Walk = {
+  id: string;
+  clientId: ClientId;
+  /** Local date of the walk. */
+  date: string;
+  durationSeconds: number;
+  /** Null when the distance isn't known — never estimated. */
+  distanceMiles: number | null;
+  /** How it felt — the session check-in's words. */
+  felt: SessionCondition | null;
+  notes: string;
+};
+
+/** One blood-pressure reading. */
+export type BpReading = {
+  id: string;
+  clientId: ClientId;
+  /** Local date of the reading. */
+  date: string;
+  /** Gym wall clock, "HH:MM" (24 h); null when not noted. */
+  time: string | null;
+  systolic: number;
+  diastolic: number;
+  pulse: number | null;
+  notes: string;
+};
+
 // ---------------------------------------------------------------------------
 // Running
 // ---------------------------------------------------------------------------

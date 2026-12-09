@@ -1,4 +1,5 @@
 import type {
+  BpReading,
   Client,
   ClientProfile,
   ConditioningLog,
@@ -16,6 +17,7 @@ import type {
   Session,
   SetLog,
   Run,
+  Walk,
   WeighIn,
 } from "../types";
 
@@ -183,6 +185,78 @@ export type RunRow = {
   external_id: string | null;
   notes: string;
 };
+
+export type WalkRow = {
+  id: string;
+  client_id: Walk["clientId"];
+  date: string;
+  duration_seconds: number;
+  distance_miles: number | null;
+  felt: Walk["felt"];
+  notes: string;
+};
+
+export function rowToWalk(r: WalkRow): Walk {
+  return {
+    id: r.id,
+    clientId: r.client_id,
+    date: r.date,
+    durationSeconds: r.duration_seconds,
+    distanceMiles: r.distance_miles,
+    felt: r.felt,
+    notes: r.notes,
+  };
+}
+
+export function walkToRow(w: Walk): WalkRow {
+  return {
+    id: w.id,
+    client_id: w.clientId,
+    date: w.date,
+    duration_seconds: w.durationSeconds,
+    distance_miles: w.distanceMiles,
+    felt: w.felt,
+    notes: w.notes,
+  };
+}
+
+export type BpReadingRow = {
+  id: string;
+  client_id: BpReading["clientId"];
+  date: string;
+  /** Postgres `time`: "07:30:00" on the way out, "07:30" accepted in. */
+  time_of_day: string | null;
+  systolic: number;
+  diastolic: number;
+  pulse: number | null;
+  notes: string;
+};
+
+export function rowToBpReading(r: BpReadingRow): BpReading {
+  return {
+    id: r.id,
+    clientId: r.client_id,
+    date: r.date,
+    time: r.time_of_day?.slice(0, 5) ?? null,
+    systolic: r.systolic,
+    diastolic: r.diastolic,
+    pulse: r.pulse,
+    notes: r.notes,
+  };
+}
+
+export function bpReadingToRow(b: BpReading): BpReadingRow {
+  return {
+    id: b.id,
+    client_id: b.clientId,
+    date: b.date,
+    time_of_day: b.time,
+    systolic: b.systolic,
+    diastolic: b.diastolic,
+    pulse: b.pulse,
+    notes: b.notes,
+  };
+}
 
 export function rowToRun(r: RunRow): Run {
   return {

@@ -163,6 +163,44 @@ create table if not exists runs (
 );
 create index if not exists runs_client_idx on runs (client_id, date);
 
+-- Walks: their own table, not runs — time first, a distance only when it is
+-- known, and never part of running mileage or the Strava/Garmin dedupe.
+create table if not exists walks (
+  id text primary key,
+  client_id text not null,
+  date date not null,
+  duration_seconds int not null,
+  -- Null = not known. The app never estimates it.
+  distance_miles double precision,
+  -- How it felt: the session check-in's words (sessions.condition).
+  felt text,
+  notes text not null default '',
+  constraint walks_values_check check (
+    duration_seconds between 1 and 36000
+    and (distance_miles is null or (distance_miles > 0 and distance_miles <= 50))
+    and (felt is null or felt in ('rough', 'tired', 'normal', 'good', 'great')))
+);
+create index if not exists walks_client_idx on walks (client_id, date);
+
+-- Blood pressure readings. time_of_day is the gym's wall clock (no zone),
+-- like every date column here; null when the time wasn't noted.
+create table if not exists bp_readings (
+  id text primary key,
+  client_id text not null,
+  date date not null,
+  time_of_day time,
+  systolic int not null,
+  diastolic int not null,
+  pulse int,
+  notes text not null default '',
+  constraint bp_readings_values_check check (
+    systolic between 50 and 300
+    and diastolic between 20 and 200
+    and diastolic < systolic
+    and (pulse is null or pulse between 20 and 250))
+);
+create index if not exists bp_readings_client_idx on bp_readings (client_id, date);
+
 -- Clients live in the database (not TS reference data) so people can be added
 -- and edited at /users, each with a card color. Ids stay readable text slugs.
 -- The client_id FKs are added after every table exists (see "Integrity").
@@ -277,6 +315,8 @@ alter table sessions add constraint sessions_client_fk foreign key (client_id) r
 alter table weigh_ins add constraint weigh_ins_client_fk foreign key (client_id) references clients(id);
 alter table food_logs add constraint food_logs_client_fk foreign key (client_id) references clients(id);
 alter table runs add constraint runs_client_fk foreign key (client_id) references clients(id);
+alter table walks add constraint walks_client_fk foreign key (client_id) references clients(id);
+alter table bp_readings add constraint bp_readings_client_fk foreign key (client_id) references clients(id);
 -- Performed order is unique per session; deferred so sync_set_logs can
 -- renumber a whole session inside one transaction.
 alter table set_logs add constraint set_logs_session_position_key
@@ -500,7 +540,8 @@ begin
     'routines', 'routine_exercises', 'programs', 'program_days',
     'assignments', 'sessions', 'set_logs', 'weigh_ins', 'clients',
     'foods', 'food_logs',
-    'exercises', 'exercise_muscle_scores', 'exercise_modalities', 'runs'
+    'exercises', 'exercise_muscle_scores', 'exercise_modalities', 'runs',
+    'walks', 'bp_readings'
   ] loop
     execute format('alter table %I enable row level security', t);
     execute format(

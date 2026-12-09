@@ -48,5 +48,9 @@ export function seedSnapshot(): GymData {
     foodLogs: [],
     runsSource: "missing",
     runs: [],
+    walksSource: "missing",
+    walks: [],
+    bpSource: "missing",
+    bpReadings: [],
   });
 }

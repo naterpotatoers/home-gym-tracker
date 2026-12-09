@@ -83,6 +83,20 @@ export async function deleteClient(clientId: string): Promise<void> {
     "This client has runs — delete those first.",
     { optionalTable: true },
   );
+  await assertNoRefs(
+    "walks",
+    "client_id",
+    clientId,
+    "This client has walks — delete those first.",
+    { optionalTable: true },
+  );
+  await assertNoRefs(
+    "bp_readings",
+    "client_id",
+    clientId,
+    "This client has blood pressure readings — delete those first.",
+    { optionalTable: true },
+  );
   await run("deleting client", supabase.from("clients").delete().eq("id", clientId));
   revalidateAll();
   redirect("/users");

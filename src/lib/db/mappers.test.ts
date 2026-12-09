@@ -9,8 +9,9 @@ import {
 import { foods } from "../data/foods";
 import { assignments, programDays, programs, routines } from "../data/programs";
 import { sessions, setLogs } from "../data/sessions";
-import type { FoodLog, Run } from "../types";
+import type { BpReading, FoodLog, Run, Walk } from "../types";
 import {
+  bpReadingToRow,
   clientProfileToRow,
   clientToRow,
   finishToRow,
@@ -25,6 +26,7 @@ import {
   routineExerciseToRow,
   routineToRow,
   rowToAssignment,
+  rowToBpReading,
   rowToClient,
   rowToExercise,
   rowToExerciseModality,
@@ -41,7 +43,9 @@ import {
   rowToSetLog,
   sessionToRow,
   setLogToRow,
+  walkToRow,
   weighInToRow,
+  rowToWalk,
   rowToWeighIn,
 } from "./mappers";
 
@@ -214,6 +218,38 @@ describe("mapper round-trips (row ↔ type symmetry)", () => {
   it("nutrition", () => {
     for (const f of foods) expect(rowToFood(foodToRow(f))).toEqual(f);
     expect(rowToFoodLog(foodLogToRow(foodLogFixture))).toEqual(foodLogFixture);
+  });
+
+  it("walks, with and without a distance and a feeling", () => {
+    const walk: Walk = {
+      id: "walk_1",
+      clientId: "nate",
+      date: "2026-12-08",
+      durationSeconds: 2700,
+      distanceMiles: 2.2,
+      felt: "good",
+      notes: "the usual loop",
+    };
+    expect(rowToWalk(walkToRow(walk))).toEqual(walk);
+    const bare = { ...walk, distanceMiles: null, felt: null, notes: "" };
+    expect(rowToWalk(walkToRow(bare))).toEqual(bare);
+  });
+
+  it("blood pressure: Postgres sends the time with seconds", () => {
+    const reading: BpReading = {
+      id: "bp_1",
+      clientId: "nate",
+      date: "2026-12-08",
+      time: "07:30",
+      systolic: 118,
+      diastolic: 76,
+      pulse: 62,
+      notes: "after coffee",
+    };
+    expect(rowToBpReading(bpReadingToRow(reading))).toEqual(reading);
+    expect(rowToBpReading({ ...bpReadingToRow(reading), time_of_day: "07:30:00" }).time).toBe("07:30");
+    const bare = { ...reading, time: null, pulse: null };
+    expect(rowToBpReading(bpReadingToRow(bare))).toEqual(bare);
   });
 
   it("runs (every source)", () => {

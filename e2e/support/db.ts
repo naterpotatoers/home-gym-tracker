@@ -54,7 +54,7 @@ export async function insertHistory(sessions: Session[], sets: SetLog[]) {
 
 /** Per-person logs a test may have written through the app. Each has a
  *  client FK, so one stray row would block the client delete. */
-const PERSON_LOG_TABLES = ["weigh_ins", "food_logs", "runs"] as const;
+const PERSON_LOG_TABLES = ["weigh_ins", "food_logs", "runs", "walks", "bp_readings"] as const;
 
 /** Delete everything a world created. Order matters: sessions (set_logs
  *  cascade) and the per-person logs → routine (routine_exercises cascade) →

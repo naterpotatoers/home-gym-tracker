@@ -14,6 +14,7 @@ import { isMissingTable } from "./guards";
 import { fetchAllPages } from "./paging";
 import {
   rowToAssignment,
+  rowToBpReading,
   rowToClient,
   rowToExercise,
   rowToExerciseModality,
@@ -27,6 +28,7 @@ import {
   rowToRun,
   rowToSession,
   rowToSetLog,
+  rowToWalk,
   rowToWeighIn,
 } from "./mappers";
 
@@ -88,6 +90,8 @@ export const loadGymData = cache(async (): Promise<GymData> => {
       scoreRows,
       modalityRows,
       runRows,
+      walkRows,
+      bpRows,
     ] = await Promise.all([
       // Clients get their own fallback: null means the clients table doesn't
       // exist yet (schema.sql not applied), and the TS seed roster serves
@@ -113,6 +117,10 @@ export const loadGymData = cache(async (): Promise<GymData> => {
       fetchAll("exercise_modalities", ["exercise_id", "modality_id"]).catch(nullIfMissing),
       // Runs: null until the runs migration has run — Home shows a note.
       fetchAll("runs", ["client_id", "date", "id"]).catch(nullIfMissing),
+      // Walks and blood pressure: null until their 2026-12-08 migrations run —
+      // the Cardio and Log tabs show a note in their place.
+      fetchAll("walks", ["client_id", "date", "id"]).catch(nullIfMissing),
+      fetchAll("bp_readings", ["client_id", "date", "id"]).catch(nullIfMissing),
     ]);
 
     // The three catalog tables fall back as a unit — never mix database
@@ -137,6 +145,10 @@ export const loadGymData = cache(async (): Promise<GymData> => {
       foodLogs: mapOr(foodLogRows, rowToFoodLog, []),
       runsSource: runRows === null ? "missing" : "database",
       runs: mapOr(runRows, rowToRun, []),
+      walksSource: walkRows === null ? "missing" : "database",
+      walks: mapOr(walkRows, rowToWalk, []),
+      bpSource: bpRows === null ? "missing" : "database",
+      bpReadings: mapOr(bpRows, rowToBpReading, []),
       exercisesSource: exercisesMissing ? "seed" : "database",
       exercises: mapOr(exercisesMissing ? null : exerciseRows, rowToExercise, seedExercises),
       exerciseMuscleScores: mapOr(
