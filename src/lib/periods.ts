@@ -118,6 +118,32 @@ export function hmmss(totalSeconds: number): string {
   return h > 0 ? `${h}:${mmss(s % 3600).padStart(5, "0")}` : mmss(s);
 }
 
+/** "45 min" / "1 h 15 min" / "2 h" — a walk's length, to the minute. */
+export function minutesLabel(totalSeconds: number): string {
+  const minutes = Math.round(totalSeconds / 60);
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+}
+
+/** The gym's wall-clock time as "HH:MM" (24 h) — the wire format of a
+ *  time-of-day, the same footing as the local ISO dates. */
+export function localTimeHm(date: Date = new Date()): string {
+  return date.toLocaleTimeString("en-GB", {
+    timeZone: GYM_TZ,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+}
+
+/** "07:30" → "7:30 AM", "19:05" → "7:05 PM". */
+export function timeLabel(hm: string): string {
+  const [h, m] = hm.split(":").map(Number);
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+
 /** Parse a typed duration — "42:07", "1:05:20", or plain minutes "42" —
  *  into whole seconds; null when it isn't one. */
 export function parseDuration(text: string): number | null {

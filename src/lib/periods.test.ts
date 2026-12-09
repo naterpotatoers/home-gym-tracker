@@ -7,10 +7,13 @@ import {
   isoDow,
   localDayLabel,
   localIso,
+  localTimeHm,
+  minutesLabel,
   mondayOf,
   inMondayWeek,
   relativeDayLabel,
   shortDayLabel,
+  timeLabel,
   weekdayDateLabel,
   weekOfLabel,
 } from "./periods";
@@ -129,5 +132,27 @@ describe("shortDayLabel", () => {
     expect(shortDayLabel("2026-10-23")).toBe("Oct 23");
     expect(shortDayLabel("2026-10-23", "2026-11-16")).toBe("Oct 23");
     expect(shortDayLabel("2025-10-23", "2026-11-16")).toBe("Oct 23, 2025");
+  });
+});
+
+describe("time of day and walk lengths", () => {
+  it("minutesLabel rounds to the minute and folds hours", () => {
+    expect(minutesLabel(45 * 60)).toBe("45 min");
+    expect(minutesLabel(60 * 60)).toBe("1 h");
+    expect(minutesLabel(75 * 60)).toBe("1 h 15 min");
+    expect(minutesLabel(135 * 60 + 20)).toBe("2 h 15 min");
+  });
+
+  it("localTimeHm is the gym's wall clock, 24 h", () => {
+    expect(localTimeHm(new Date("2026-08-19T14:30:00Z"))).toBe("07:30"); // PDT
+    expect(localTimeHm(new Date("2026-01-15T08:05:00Z"))).toBe("00:05"); // PST, just past midnight
+    expect(localTimeHm(new Date("2026-01-15T05:10:00Z"))).toBe("21:10");
+  });
+
+  it("timeLabel reads like a clock face", () => {
+    expect(timeLabel("07:30")).toBe("7:30 AM");
+    expect(timeLabel("00:05")).toBe("12:05 AM");
+    expect(timeLabel("12:00")).toBe("12:00 PM");
+    expect(timeLabel("21:10")).toBe("9:10 PM");
   });
 });

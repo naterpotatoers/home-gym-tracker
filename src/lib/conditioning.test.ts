@@ -28,7 +28,7 @@ import { buildGymData } from "./gym-data";
 import { effectiveScores, setLoad } from "./modality";
 import { liftOverview } from "./progress";
 import { sessionVolumeLbs } from "./queries";
-import { cardioWeekLine } from "./running";
+import { cardioWeekLine } from "./cardio";
 import { compactSet, rxLabel } from "./session-labels";
 import type { ConditioningLog, RoutineExercise, Session, SetLog } from "./types";
 import { warmupPlan } from "./warmup";

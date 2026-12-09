@@ -10,7 +10,6 @@ import {
   runFromGarmin,
   paceLabel,
   runFromActivity,
-  cardioWeekLine,
   runLog,
   runnerSummary,
   runWeek,
@@ -104,12 +103,6 @@ describe("weekly tallies", () => {
     const log = runLog(data, "nate", "2027-01-05");
     expect(log[0].label).toBe("Week of Nov 2, 2026");
     expect(log[0].runs[0].dayLabel).toBe("Sat Nov 7, 2026");
-  });
-
-  it("cardioWeekLine: this week's runs, 'nothing yet' on a quiet week, null with no cardio", () => {
-    expect(cardioWeekLine(data, "nate", "2026-11-08")).toBe("3 runs · 16.5 mi");
-    expect(cardioWeekLine(data, "nate", "2026-11-12")).toBe("nothing yet");
-    expect(cardioWeekLine(data, "gabriel", "2026-11-08")).toBeNull();
   });
 
   it("lists weekly mileage oldest first", () => {

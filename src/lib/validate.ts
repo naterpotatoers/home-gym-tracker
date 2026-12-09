@@ -61,7 +61,11 @@ export function isEquipmentId(id: string): id is EquipmentId {
   return equipmentIds.has(id);
 }
 
-const conditions = new Set<string>(["rough", "tired", "normal", "good", "great"]);
+/** How a session — or a walk — felt, worst to best. */
+export const SESSION_CONDITIONS: readonly SessionCondition[] = [
+  "rough", "tired", "normal", "good", "great",
+];
+const conditions = new Set<string>(SESSION_CONDITIONS);
 
 export function isSessionCondition(value: string): value is SessionCondition {
   return conditions.has(value);

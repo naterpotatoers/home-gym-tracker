@@ -1,6 +1,4 @@
-import { conditioningPieceDates } from "./conditioning-history";
 import { groupBy } from "./exercise-catalog";
-import { plural } from "./format";
 import type { GymData } from "./gym-data";
 import {
   addDaysIso,
@@ -182,23 +180,6 @@ export function runLog(data: GymData, clientId: ClientId, todayIso: string): Run
       miles: milesLabel(totalMiles(runs)),
       runs: runs.map((r) => runView(r, weekdayDateLabel(r.date, todayIso))),
     }));
-}
-
-/** The Progress tab's one cardio line: this week's runs and bike pieces
- *  ("2 runs · 8.3 mi · 1 bike piece"), "nothing yet" for someone who does
- *  cardio but hasn't this week, null for someone who never has. */
-export function cardioWeekLine(data: GymData, clientId: ClientId, todayIso: string): string | null {
-  const runs = runsFor(data, clientId);
-  const bikeDates = conditioningPieceDates(data, clientId);
-  if (runs.length === 0 && bikeDates.length === 0) return null;
-  const weekStart = mondayOf(todayIso);
-  const weekRuns = inWeek(runs, weekStart);
-  const weekBike = bikeDates.filter((date) => inMondayWeek(date, weekStart)).length;
-  const parts = [
-    weekRuns.length > 0 ? `${plural(weekRuns.length, "run")} · ${milesLabel(totalMiles(weekRuns))}` : null,
-    weekBike > 0 ? plural(weekBike, "bike piece") : null,
-  ].filter((part) => part !== null);
-  return parts.length > 0 ? parts.join(" · ") : "nothing yet";
 }
 
 /** What a Strava/Garmin sync reports back to its button. */

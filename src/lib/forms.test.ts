@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { formText, parseBikeWarmup, parseProfile, parseRunForm, parseWeighInForm } from "./forms";
+import {
+  formText,
+  parseBikeWarmup,
+  parseBpForm,
+  parseProfile,
+  parseRunForm,
+  parseWalkForm,
+  parseWeighInForm,
+} from "./forms";
 
 describe("parseProfile", () => {
   const form = (fields: Record<string, string>) => {
@@ -103,5 +111,84 @@ describe("parseWeighInForm", () => {
         error: "Body weight must be between 50 and 1000 lb.",
       });
     }
+  });
+});
+
+describe("parseWalkForm", () => {
+  const form = (fields: Record<string, string>) => ({
+    get: (k: string) => ({ date: "2026-12-08", minutes: "45", ...fields })[k] ?? null,
+  });
+
+  it("reads minutes, and miles / feeling / notes when given", () => {
+    expect(parseWalkForm(form({ miles: " 2.25 ", felt: "good", notes: " sunny " }))).toEqual({
+      date: "2026-12-08",
+      durationSeconds: 2700,
+      distanceMiles: 2.25,
+      felt: "good",
+      notes: "sunny",
+    });
+  });
+
+  it("a blank distance is unknown, never zero", () => {
+    expect(parseWalkForm(form({ miles: "" }))).toMatchObject({ distanceMiles: null, felt: null });
+  });
+
+  it("wants plain minutes — a clock time would be read wrong", () => {
+    for (const minutes of ["", "1:05", "abc", "0", "601"]) {
+      expect(parseWalkForm(form({ minutes }))).toEqual({
+        error: "Minutes must be a number between 1 and 600.",
+      });
+    }
+  });
+
+  it("rejects a bad date, distance or feeling", () => {
+    expect(parseWalkForm(form({ date: "today" }))).toEqual({ error: "Pick a valid date." });
+    expect(parseWalkForm(form({ miles: "0" }))).toHaveProperty("error");
+    expect(parseWalkForm(form({ miles: "51" }))).toHaveProperty("error");
+    expect(parseWalkForm(form({ felt: "amazing" }))).toEqual({ error: "Pick how it felt." });
+  });
+});
+
+describe("parseBpForm", () => {
+  const form = (fields: Record<string, string>) => ({
+    get: (k: string) => ({ date: "2026-12-08", systolic: "118", diastolic: "76", ...fields })[k] ?? null,
+  });
+
+  it("reads the two numbers; pulse, time and notes are optional", () => {
+    expect(parseBpForm(form({}))).toEqual({
+      date: "2026-12-08",
+      time: null,
+      systolic: 118,
+      diastolic: 76,
+      pulse: null,
+      notes: "",
+    });
+    expect(parseBpForm(form({ time: "07:30", pulse: "62", notes: " after coffee " }))).toMatchObject({
+      time: "07:30",
+      pulse: 62,
+      notes: "after coffee",
+    });
+  });
+
+  it("drops the seconds a time input may send", () => {
+    expect(parseBpForm(form({ time: "21:10:00" }))).toMatchObject({ time: "21:10" });
+  });
+
+  it("catches swapped numbers", () => {
+    expect(parseBpForm(form({ systolic: "76", diastolic: "118" }))).toEqual({
+      error: "The top number should be higher than the bottom one — check they aren't swapped.",
+    });
+  });
+
+  it("rejects out-of-range and non-whole numbers, and a bad time or date", () => {
+    expect(parseBpForm(form({ systolic: "49" }))).toHaveProperty("error");
+    expect(parseBpForm(form({ systolic: "301" }))).toHaveProperty("error");
+    expect(parseBpForm(form({ systolic: "118.5" }))).toHaveProperty("error");
+    expect(parseBpForm(form({ systolic: "" }))).toHaveProperty("error");
+    expect(parseBpForm(form({ diastolic: "19" }))).toHaveProperty("error");
+    expect(parseBpForm(form({ pulse: "19" }))).toHaveProperty("error");
+    expect(parseBpForm(form({ pulse: "sixty" }))).toHaveProperty("error");
+    expect(parseBpForm(form({ time: "25:00" }))).toHaveProperty("error");
+    expect(parseBpForm(form({ date: "12/8/2026" }))).toEqual({ error: "Pick a valid date." });
   });
 });

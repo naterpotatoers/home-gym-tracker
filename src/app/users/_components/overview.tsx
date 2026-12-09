@@ -9,7 +9,7 @@ import type { GymData } from "@/lib/gym-data";
 import { liftOverview } from "@/lib/progress";
 import { progressHref, type ProgressParams } from "@/lib/progress-url";
 import { relativeDayLabel } from "@/lib/periods";
-import { cardioWeekLine } from "@/lib/running";
+import { cardioWeekLine } from "@/lib/cardio";
 import { isModalityId } from "@/lib/validate";
 import type { ClientId } from "@/lib/types";
 import { LiftHistory } from "./exercise-view";
@@ -58,7 +58,7 @@ export function Overview({
       search: [exercise?.name ?? row.exerciseId, ...(exercise?.aliases ?? []), gear, group ?? ""],
     };
   });
-  // Runs and bike pieces live on the Cardio tab; Progress keeps one line.
+  // Runs, walks and bike pieces live on the Cardio tab; Progress keeps one line.
   const cardioLine = cardioWeekLine(data, client, today);
 
   return (
@@ -101,7 +101,7 @@ export function Overview({
       {cardioLine && (
         <Link
           href={progressHref({ ...params, view: "cardio", exercise: "", modality: "" })}
-          className={`mt-8 flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface-alt px-3 text-sm hover:bg-current/5 ${FOCUS_RING}`}
+          className={`mt-8 flex min-h-11 flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg border border-border bg-surface-alt px-3 py-1.5 text-sm hover:bg-current/5 ${FOCUS_RING}`}
         >
           <HeartIcon size={16} />
           <span className="text-muted">Cardio this week:</span>
