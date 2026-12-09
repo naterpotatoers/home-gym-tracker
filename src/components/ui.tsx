@@ -394,7 +394,7 @@ export function ChipTabs({
 }
 
 /** An aria-pressed toggle — RPE/feel pickers, band-role and equipment chips,
- *  Single/Range. `extra` carries size and rounding. */
+ *  food categories. `extra` carries size and rounding. */
 export function toggleChipClass(
   pressed: boolean,
   extra = "min-h-11 rounded-md px-3 text-xs",
