@@ -7,8 +7,10 @@ import {
   builtInRoutines,
   builtInRowsFor,
 } from "../built-in-routines";
+import { formSafely, safely, type ActionResult } from "../action-result";
 import { supabase } from "../db/client";
 import { rowToRoutine, rowToRoutineExercise } from "../db/mappers";
+import type { FormResult } from "../form-result";
 import { errorMessage } from "../format";
 import * as ops from "../ops/routines";
 import type { RoutineExercise } from "../types";
@@ -16,25 +18,34 @@ import { revalidateAll, run } from "./_helpers";
 import { assertExerciseIds } from "../db/guards";
 import { formText } from "../forms";
 
-export async function createRoutine(formData: FormData): Promise<void> {
-  const id = await ops.createRoutine(formText(formData, "name"));
-  revalidateAll();
-  redirect(`/routines/${id}`);
+// Every action here returns its failure (action-result.ts): a thrown
+// message never reaches a production browser.
+
+export async function createRoutine(formData: FormData): Promise<FormResult> {
+  return formSafely(async () => {
+    const id = await ops.createRoutine(formText(formData, "name"));
+    revalidateAll();
+    redirect(`/routines/${id}`);
+  });
 }
 
 export async function saveRoutine(
   routineId: string,
   meta: { name: string; notes: string },
   rows: readonly RoutineExercise[],
-): Promise<void> {
-  await ops.saveRoutine(routineId, meta, rows);
-  revalidateAll();
+): Promise<ActionResult> {
+  return safely(async () => {
+    await ops.saveRoutine(routineId, meta, rows);
+    revalidateAll();
+  });
 }
 
-export async function duplicateRoutine(routineId: string): Promise<void> {
-  const id = await ops.duplicateRoutine(routineId);
-  revalidateAll();
-  redirect(`/routines/${id}`);
+export async function duplicateRoutine(routineId: string): Promise<ActionResult> {
+  return safely(async () => {
+    const id = await ops.duplicateRoutine(routineId);
+    revalidateAll();
+    redirect(`/routines/${id}`);
+  });
 }
 
 /** The built-in finishers' current live state — only their own routines
@@ -67,13 +78,16 @@ async function assertBuiltInExercises(): Promise<void> {
  * PK is (routine_id, sort_order) and saveRoutine renumbers, so stale seed
  * rows could interleave into an edited routine.)
  */
-export async function addBuiltInRoutines(): Promise<void> {
-  await assertBuiltInExercises();
-  const { missing } = await liveBuiltIns("adding built-in finishers");
-  for (const routine of missing) {
-    await ops.writeRoutine("adding built-in finishers", routine, builtInRowsFor(routine.id), true);
-  }
-  if (missing.length > 0) revalidateAll();
+export async function addBuiltInRoutines(): Promise<FormResult> {
+  return formSafely(async () => {
+    await assertBuiltInExercises();
+    const { missing } = await liveBuiltIns("adding built-in finishers");
+    for (const routine of missing) {
+      await ops.writeRoutine("adding built-in finishers", routine, builtInRowsFor(routine.id), true);
+    }
+    if (missing.length > 0) revalidateAll();
+    return null;
+  });
 }
 
 /**
@@ -82,17 +96,22 @@ export async function addBuiltInRoutines(): Promise<void> {
  * row, each routine one all-or-nothing save_routine. The /programs button
  * confirms first, since edits to built-ins are lost.
  */
-export async function updateBuiltInRoutines(): Promise<void> {
-  await assertBuiltInExercises();
-  const { changed } = await liveBuiltIns("updating built-in finishers");
-  for (const routine of changed) {
-    await ops.writeRoutine("updating built-in finishers", routine, builtInRowsFor(routine.id), false);
-  }
-  if (changed.length > 0) revalidateAll();
+export async function updateBuiltInRoutines(): Promise<FormResult> {
+  return formSafely(async () => {
+    await assertBuiltInExercises();
+    const { changed } = await liveBuiltIns("updating built-in finishers");
+    for (const routine of changed) {
+      await ops.writeRoutine("updating built-in finishers", routine, builtInRowsFor(routine.id), false);
+    }
+    if (changed.length > 0) revalidateAll();
+    return null;
+  });
 }
 
-export async function deleteRoutine(routineId: string): Promise<void> {
-  await ops.deleteRoutine(routineId);
-  revalidateAll();
-  redirect("/programs");
+export async function deleteRoutine(routineId: string): Promise<ActionResult> {
+  return safely(async () => {
+    await ops.deleteRoutine(routineId);
+    revalidateAll();
+    redirect("/programs");
+  });
 }

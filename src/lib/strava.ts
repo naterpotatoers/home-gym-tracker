@@ -1,4 +1,5 @@
 import "server-only";
+import { PROVIDER_TIMEOUT_MS, timeoutFetch } from "./db/timeout-fetch";
 import type { StravaActivity } from "./running";
 
 /**
@@ -80,8 +81,12 @@ const RUN_SPORTS = new Set(["Run", "TrailRun", "VirtualRun"]);
 export async function fetchRunActivities(
   config: StravaConfig,
   afterEpoch: number,
-  http: typeof fetch = fetch,
+  base: typeof fetch = fetch,
 ): Promise<StravaActivity[]> {
+  // A deadline on every call: the sync is a server action, and Next runs
+  // those one at a time per browser — a hung request would hold every other
+  // save behind it for minutes.
+  const http = timeoutFetch(PROVIDER_TIMEOUT_MS, base, "Strava");
   const token = await accessToken(config, http);
   const out: StravaActivity[] = [];
   for (let page = 1; page <= 10; page++) {

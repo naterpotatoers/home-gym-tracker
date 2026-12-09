@@ -102,7 +102,7 @@ export function RoutineEditor({
       async () => {
         // The copy is made from the DB — save the last second's edits first.
         await autosave.flush();
-        await duplicateRoutine(routine.id);
+        return duplicateRoutine(routine.id);
       },
       setError,
       "Duplicate failed.",
@@ -194,7 +194,7 @@ export function RoutineEditor({
       <button
         type="button"
         onClick={() => setCoverageOpen(true)}
-        className={`fixed bottom-20 right-4 z-40 inline-flex min-h-11 items-center gap-2 rounded-full bg-accent-strong px-4 text-sm font-semibold text-accent-fg shadow-lg hover:opacity-90 ${FOCUS_RING} md:bottom-6`}
+        className={`fixed bottom-[calc(var(--above-tab-bar)+1rem)] right-4 z-40 inline-flex min-h-11 items-center gap-2 rounded-full bg-accent-strong px-4 text-sm font-semibold text-accent-fg shadow-lg hover:opacity-90 ${FOCUS_RING} md:bottom-6`}
       >
         Coverage
       </button>

@@ -10,7 +10,13 @@ describe("randomSuffix", () => {
 
 describe("newId", () => {
   it("prefixes with an underscore separator", () => {
-    expect(newId("wi")).toMatch(/^wi_[a-z0-9]{8}$/);
+    expect(newId("wi")).toMatch(/^wi_[a-z0-9]{12}$/);
+  });
+
+  // 8 characters was 32 bits — a clash among set ids within a few years.
+  it("carries 12 random characters, and no two alike", () => {
+    const ids = new Set(Array.from({ length: 5000 }, () => newId("sl")));
+    expect(ids.size).toBe(5000);
   });
 });
 

@@ -40,11 +40,14 @@ export function parseRunForm(form: FormFields): RunForm | { error: string } {
   const text = (name: string) => formText(form, name).trim();
   const date = text("date");
   const miles = Number(text("miles"));
+  // Checked as it will be stored: 0.004 is above zero but rounds to 0.00,
+  // which the table refuses.
+  const distanceMiles = Math.round(miles * 100) / 100;
   const durationSeconds = parseDuration(text("time"));
   const kind = text("kind") || "easy";
   if (!isIsoDate(date)) return { error: "Pick a valid date." };
-  if (!Number.isFinite(miles) || miles <= 0 || miles > 200) {
-    return { error: "Distance must be between 0 and 200 miles." };
+  if (!Number.isFinite(miles) || distanceMiles <= 0 || miles > 200) {
+    return { error: "Distance must be between 0.01 and 200 miles." };
   }
   if (durationSeconds === null || durationSeconds <= 0 || durationSeconds > 48 * 3600) {
     return { error: "Time looks off — use 42:07 or 1:05:20." };
@@ -52,7 +55,7 @@ export function parseRunForm(form: FormFields): RunForm | { error: string } {
   if (!isRunKind(kind)) return { error: "Pick a run type." };
   return {
     date,
-    distanceMiles: Math.round(miles * 100) / 100,
+    distanceMiles,
     durationSeconds,
     kind,
     notes: text("notes"),
@@ -123,13 +126,15 @@ export function parseWalkForm(form: FormFields): WalkForm | { error: string } {
   const minutes = Number(rawMinutes);
   const rawMiles = text("miles");
   const miles = Number(rawMiles);
+  // As it will be stored — see parseRunForm.
+  const distanceMiles = Math.round(miles * 100) / 100;
   const rawFelt = text("felt");
   if (!isIsoDate(date)) return { error: "Pick a valid date." };
   if (rawMinutes === "" || !Number.isFinite(minutes) || minutes < 1 || minutes > 600) {
     return { error: "Minutes must be a number between 1 and 600." };
   }
-  if (rawMiles !== "" && (!Number.isFinite(miles) || miles <= 0 || miles > 50)) {
-    return { error: "Miles must be between 0 and 50 — or leave it blank." };
+  if (rawMiles !== "" && (!Number.isFinite(miles) || distanceMiles <= 0 || miles > 50)) {
+    return { error: "Miles must be between 0.01 and 50 — or leave it blank." };
   }
   let felt: SessionCondition | null = null;
   if (rawFelt !== "") {
@@ -139,7 +144,7 @@ export function parseWalkForm(form: FormFields): WalkForm | { error: string } {
   return {
     date,
     durationSeconds: Math.round(minutes * 60),
-    distanceMiles: rawMiles === "" ? null : Math.round(miles * 100) / 100,
+    distanceMiles: rawMiles === "" ? null : distanceMiles,
     felt,
     notes: text("notes"),
   };

@@ -9,17 +9,25 @@ import { EXPERIENCE_LABELS, EXPERIENCE_LEVELS, GOAL_LABELS, GOALS } from "@/lib/
  *  anything else except the color the person already has, so a legacy
  *  off-preset color shows as its own "current" swatch and a save that
  *  doesn't touch the picker never wipes it. */
+/** "Blue"; "Current color" for a person's stored colour that isn't a preset. */
+function swatchName(id: string): string {
+  return id === "current" ? "Current color" : `${id.charAt(0).toUpperCase()}${id.slice(1)}`;
+}
+
 function ColorPicker({ name, selected }: { name: string; selected: string | null }) {
   const legacy = selected && !CLIENT_COLORS.some((c) => c.hex === selected) ? selected : null;
   return (
     <div className="flex flex-col gap-2">
       <span className="text-[11px] uppercase tracking-wide text-muted">Card color</span>
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Each swatch is only a coloured circle, so the radio carries its name
+          itself — a `title` on the label names nothing. */}
+      <div role="radiogroup" aria-label="Card color" className="flex flex-wrap items-center gap-2">
         <label className="cursor-pointer" title="No color">
           <input
             type="radio"
             name={name}
             value=""
+            aria-label="No color"
             defaultChecked={selected === null}
             className="peer sr-only"
           />
@@ -28,11 +36,12 @@ function ColorPicker({ name, selected }: { name: string; selected: string | null
           </span>
         </label>
         {[...(legacy ? [{ id: "current", hex: legacy }] : []), ...CLIENT_COLORS].map((color) => (
-          <label key={color.id} className="cursor-pointer" title={color.id}>
+          <label key={color.id} className="cursor-pointer" title={swatchName(color.id)}>
             <input
               type="radio"
               name={name}
               value={color.hex}
+              aria-label={swatchName(color.id)}
               defaultChecked={selected === color.hex}
               className="peer sr-only"
             />

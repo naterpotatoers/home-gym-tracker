@@ -11,12 +11,31 @@ import {
   minutesLabel,
   mondayOf,
   inMondayWeek,
+  isCalendarDay,
   relativeDayLabel,
   shortDayLabel,
   timeLabel,
   weekdayDateLabel,
   weekOfLabel,
 } from "./periods";
+
+describe("isCalendarDay", () => {
+  it("takes real days, leap days included", () => {
+    for (const day of ["2026-12-08", "2024-02-29", "1961-01-01", "2026-12-31"]) {
+      expect(isCalendarDay(day), day).toBe(true);
+    }
+  });
+  it("refuses the right shape on a day that doesn't exist", () => {
+    for (const day of ["2026-02-31", "2026-02-29", "2026-04-31", "2026-13-01", "2026-00-10", "2026-01-00", "0000-01-01"]) {
+      expect(isCalendarDay(day), day).toBe(false);
+    }
+  });
+  it("refuses anything that isn't YYYY-MM-DD", () => {
+    for (const text of ["", "today", "2026-1-5", "12/08/2026", "2026-12-08T10:00", " 2026-12-08"]) {
+      expect(isCalendarDay(text), text).toBe(false);
+    }
+  });
+});
 
 describe("date helpers", () => {
   it("addDaysIso crosses month and year boundaries", () => {

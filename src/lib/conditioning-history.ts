@@ -24,11 +24,13 @@ import type { ClientId, ConditioningLog, ConditioningTarget, ExerciseId, SetLog 
  * over GymData; the piece's own rules live in conditioning.ts.
  */
 
-/** A person's completed pieces of one exercise, newest first. */
+/** A person's completed pieces of one conditioning exercise, newest first.
+ *  A piece LOGged with nothing typed and no target has `conditioning: null`
+ *  (the mapper stores an all-empty record as null) — it was still ridden, so
+ *  it still counts; readers go through `conditioningOf`. */
 function pieces(data: GymData, clientId: ClientId, exerciseId: ExerciseId): SetLog[] {
   const date = (set: SetLog) => setDate(data, set);
   return workingSets(data, clientId, exerciseId)
-    .filter((set) => set.conditioning !== null)
     .sort((a, b) => date(b).localeCompare(date(a)) || b.position - a.position);
 }
 
@@ -42,7 +44,6 @@ export function warmupPieces(data: GymData, clientId: ClientId, exerciseId: Exer
         set.isWarmup &&
         set.completed &&
         set.exerciseId === exerciseId &&
-        set.conditioning !== null &&
         data.sessionById.get(set.sessionId)?.clientId === clientId,
     )
     .sort((a, b) => date(b).localeCompare(date(a)) || b.position - a.position);

@@ -187,7 +187,10 @@ export async function deleteProgram(programId: string): Promise<string> {
     programId,
     "Program has assignments — remove those first.",
   );
-  await run("deleting program", supabase.from("programs").delete().eq("id", programId));
+  await runMatched(
+    "deleting program",
+    supabase.from("programs").delete().eq("id", programId).select("id"),
+  );
   return programId;
 }
 
@@ -256,9 +259,9 @@ export async function deleteAssignment(assignmentId: string): Promise<string> {
     assignmentId,
     "This assignment has logged workouts — mark it completed instead.",
   );
-  await run(
+  await runMatched(
     "removing assignment",
-    supabase.from("assignments").delete().eq("id", assignmentId),
+    supabase.from("assignments").delete().eq("id", assignmentId).select("id"),
   );
   return assignmentId;
 }

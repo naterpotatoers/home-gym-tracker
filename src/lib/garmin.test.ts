@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 const { fetchActivities } = await import("./garmin");
 
-type Call = { url: string; auth: string | null };
+type Call = { url: string; auth: string | null; deadline: boolean };
 
 /** A stand-in Garmin: the token endpoint returns `tokens` in turn; activity
  *  pages come from `pages` (or a status code to fail with). */
@@ -14,7 +14,7 @@ function fakeGarmin(pages: (unknown | number)[], tokens = ["t1", "t2"]) {
   const http = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
     const auth = new Headers(init?.headers).get("Authorization");
-    calls.push({ url, auth });
+    calls.push({ url, auth, deadline: init?.signal instanceof AbortSignal });
     if (url.includes("/token")) return new Response(tokens[token++] ?? "tX");
     const next = pages[page++];
     if (typeof next === "number") return new Response("", { status: next });
@@ -37,6 +37,8 @@ describe("garmin fetchActivities", () => {
     expect(calls[1].auth).toBe("Bearer t1");
     expect(calls[1].url).toContain("startDate=2026-11-01");
     expect(calls[2].url).toContain("start=100");
+    // Every call carries a deadline — a hung Garmin must not hold the action queue.
+    expect(calls.every((c) => c.deadline)).toBe(true);
   });
 
   it("unwraps an {activityList} body", async () => {

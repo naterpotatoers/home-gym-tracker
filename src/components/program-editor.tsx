@@ -16,6 +16,7 @@ import {
   updateProgramInfo,
 } from "@/lib/actions/programs";
 import type { Program, ProgramDay, Routine } from "@/lib/types";
+import { unwrap } from "@/lib/action-result";
 import { errorMessage, plural } from "@/lib/format";
 import { DAY_LABELS } from "@/lib/periods";
 import { MAX_PROGRAM_WEEKS } from "@/lib/validate";
@@ -43,7 +44,7 @@ export function ProgramEditor({
   const [pending, startTransition] = useTransition();
 
   // Debounced header autosave — name/notes persist ~1s after the last keystroke.
-  const { saveState, error, setError } = useDebouncedSave(
+  const { saveState, error, setError, flush, cancel, resume } = useDebouncedSave(
     [name, notes, program.id],
     () => updateProgramInfo(program.id, { name, notes }),
   );
@@ -64,11 +65,11 @@ export function ProgramEditor({
   const sorted = [...routines].sort((a, b) => a.name.localeCompare(b.name));
   const weekNumbers = Array.from({ length: program.weeks }, (_, i) => i + 1);
 
-  function run(action: () => Promise<void>) {
+  function run(action: () => Promise<unknown>) {
     setError(null);
     startTransition(async () => {
       try {
-        await action();
+        await unwrap(action());
       } catch (e) {
         setError(errorMessage(e, "Update failed."));
       }
@@ -81,9 +82,11 @@ export function ProgramEditor({
     setOptimistic((prev) => new Map(prev).set(key, routineId));
     setSavingCells((prev) => new Set(prev).add(key));
     try {
-      await (routineId
-        ? setProgramDay(program.id, week, dayOfWeek, routineId)
-        : clearProgramDay(program.id, week, dayOfWeek));
+      await unwrap(
+        routineId
+          ? setProgramDay(program.id, week, dayOfWeek, routineId)
+          : clearProgramDay(program.id, week, dayOfWeek),
+      );
     } catch (e) {
       setError(errorMessage(e, "Update failed."));
       setOptimistic((prev) => {
@@ -103,13 +106,30 @@ export function ProgramEditor({
   // Both redirect on success.
   async function handleDuplicateProgram() {
     setError(null);
-    await runAction(() => duplicateProgram(program.id), setError, "Duplicate failed.");
+    await runAction(
+      async () => {
+        // The copy is made from the DB — save the last second's typing first.
+        await flush();
+        return duplicateProgram(program.id);
+      },
+      setError,
+      "Duplicate failed.",
+    );
   }
 
   async function handleDeleteProgram() {
     if (!confirm(`Delete ${program.name}? This can't be undone.`)) return;
     setError(null);
-    await runAction(() => deleteProgram(program.id), setError, "Delete failed.");
+    // No autosave may land after the delete (it would fail, or race it).
+    cancel();
+    await runAction(
+      () => deleteProgram(program.id),
+      (message) => {
+        resume();
+        setError(message);
+      },
+      "Delete failed.",
+    );
   }
 
   function confirmRemove(week: number) {

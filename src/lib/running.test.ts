@@ -212,6 +212,54 @@ describe("cross-source dedupe", () => {
     expect(plan.fresh.map((r) => r.externalId)).toEqual(["garmin:3"]);
   });
 
+  it("drops a run with no distance or no time instead of failing the whole batch", () => {
+    const garmin = (externalId: string, over = {}) => ({
+      clientId: "nate",
+      kind: "easy" as const,
+      avgHeartRate: null,
+      elevationGainFt: null,
+      name: "",
+      source: "garmin" as const,
+      externalId,
+      notes: "",
+      ...base,
+      ...over,
+    });
+    const plan = planRunSync(
+      [
+        garmin("garmin:1", { distanceMiles: 0 }), // already imported, now empty
+        garmin("garmin:2", { distanceMiles: 0 }),
+        garmin("garmin:3", { durationSeconds: 0 }),
+        garmin("garmin:4", { distanceMiles: Number.NaN }),
+        garmin("garmin:5"),
+      ],
+      new Map([["garmin:1", "run_a"]]),
+      [],
+    );
+    expect(plan.unusable).toBe(4);
+    expect(plan.known).toEqual([]);
+    expect(plan.fresh.map((r) => r.externalId)).toEqual(["garmin:5"]);
+  });
+
+  it("a Strava activity too short to round to 0.01 mi is not loggable", () => {
+    const blip = runFromActivity(
+      {
+        id: 7,
+        name: "Morning Run",
+        distance: 6, // metres
+        moving_time: 4,
+        start_date_local: "2026-11-14T07:00:00Z",
+        sport_type: "Run",
+        workout_type: null,
+        average_heartrate: undefined,
+        total_elevation_gain: 0,
+      } as Parameters<typeof runFromActivity>[0],
+      "nate",
+    );
+    expect(blip.distanceMiles).toBe(0);
+    expect(planRunSync([blip], new Map(), [])).toMatchObject({ fresh: [], unusable: 1 });
+  });
+
   it("never treats a same-source run as a twin", () => {
     const plan = planRunSync(
       [{ ...base, clientId: "nate", kind: "easy", avgHeartRate: null, elevationGainFt: null, name: "", source: "garmin", externalId: "garmin:9", notes: "" }],

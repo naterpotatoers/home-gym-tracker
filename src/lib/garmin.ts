@@ -1,4 +1,5 @@
 import "server-only";
+import { PROVIDER_TIMEOUT_MS, timeoutFetch } from "./db/timeout-fetch";
 import type { GarminActivity } from "./running";
 
 /**
@@ -93,8 +94,10 @@ export async function fetchActivities(
   config: GarminConfig,
   startDate: string,
   endDate: string,
-  http: Http = fetch,
+  base: Http = fetch,
 ): Promise<GarminActivity[]> {
+  // A deadline on every call — see fetchRunActivities in strava.ts.
+  const http = timeoutFetch(PROVIDER_TIMEOUT_MS, base, "Garmin");
   const out: GarminActivity[] = [];
   for (let page = 0; page < 10; page++) {
     const params = new URLSearchParams({

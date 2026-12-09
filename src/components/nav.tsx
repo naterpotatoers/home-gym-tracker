@@ -27,7 +27,7 @@ export function Nav() {
       {/* Top bar: brand always; links only md+. Sticky so the app always has
           its bearings, with a blur so content sliding under stays legible. */}
       <header data-app-nav className="sticky top-0 z-40 border-b border-border bg-surface/90 backdrop-blur">
-        <nav className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5 text-sm sm:px-6">
+        <nav aria-label="Main" className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5 text-sm sm:px-6">
           <Link
             href="/"
             className={`mr-2 inline-flex min-h-11 items-center gap-2 rounded-md text-base font-bold tracking-tight ${FOCUS_RING}`}
@@ -44,6 +44,9 @@ export function Nav() {
                 <Link
                   key={link.href}
                   href={link.href}
+                  // The accent outline is the look; this is the same fact for
+                  // a screen reader ("current page").
+                  aria-current={isActive(link) ? "page" : undefined}
                   className={`${chipClass(isActive(link), "min-h-11 px-3 text-sm")} whitespace-nowrap`}
                 >
                   <Icon size={16} />
@@ -59,7 +62,7 @@ export function Nav() {
           upward shadow so it clearly separates from page content (a translucent
           blur made it blend into the page), and the active tab gets a filled
           accent pill. */}
-      <nav data-app-nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border-strong bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_-8px_var(--shadow)] md:hidden">
+      <nav data-app-nav aria-label="Main, tab bar" className="fixed inset-x-0 bottom-0 z-40 border-t border-border-strong bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_-8px_var(--shadow)] md:hidden">
         <div className="mx-auto flex max-w-lg">
           {LINKS.map((link) => {
             const Icon = link.icon;
@@ -68,6 +71,7 @@ export function Nav() {
               <Link
                 key={link.href}
                 href={link.href}
+                aria-current={active ? "page" : undefined}
                 className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60 ${
                   active ? "font-semibold text-accent-text" : "font-medium text-muted"
                 }`}

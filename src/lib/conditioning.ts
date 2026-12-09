@@ -37,6 +37,17 @@ export function schemeSeconds(s: IntervalScheme): number {
   return s.rounds * (s.workSeconds + s.restSeconds);
 }
 
+/** The longest an interval piece may be to save (validate.ts) — far past any
+ *  real ride, well inside the day a single set's duration may hold. */
+export const MAX_PIECE_SECONDS = 4 * 3600;
+
+/** `s` with its rounds cut back until the piece fits MAX_PIECE_SECONDS — the
+ *  picker's steppers can otherwise reach a scheme the save would refuse. */
+export function fitScheme(s: IntervalScheme): IntervalScheme {
+  const most = Math.max(1, Math.floor(MAX_PIECE_SECONDS / (s.workSeconds + s.restSeconds)));
+  return s.rounds > most ? { ...s, rounds: most } : s;
+}
+
 /** The Echo console's preset buttons (INT 20/10, INT 10/20 — 8 rounds each). */
 export const CONSOLE_PRESETS = [
   { scheme: "8x20/10", label: "20/10 ×8" },

@@ -1,11 +1,25 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Note, PageShell, Section, TableScroll, Td, Th } from "@/components/ui";
 import { loadGymData } from "@/lib/db/snapshot";
+import { snapshotTitle } from "@/lib/page-title";
 import { DAY_LABELS, localTodayIso } from "@/lib/periods";
 import { programWeekStatus } from "@/lib/planning";
 
 const linkClass = "text-accent-text underline underline-offset-2";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ clientId: string }>;
+}): Promise<Metadata> {
+  const { clientId } = await params;
+  return snapshotTitle((data) => {
+    const name = data.clientById.get(clientId)?.firstName;
+    return name && `${name}'s week`;
+  });
+}
 
 /**
  * One person's program week, read-only: what's scheduled, what's done, and

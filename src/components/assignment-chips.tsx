@@ -9,6 +9,7 @@ import {
   deleteAssignment,
   updateAssignmentStatus,
 } from "@/lib/actions/programs";
+import { unwrap } from "@/lib/action-result";
 import { errorMessage } from "@/lib/format";
 import type { Assignment } from "@/lib/types";
 
@@ -34,11 +35,11 @@ export function AssignmentChips({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  function run(action: () => Promise<void>) {
+  function run(action: () => Promise<unknown>) {
     setError(null);
     startTransition(async () => {
       try {
-        await action();
+        await unwrap(action());
       } catch (e) {
         setError(errorMessage(e, "Update failed."));
       }
@@ -88,8 +89,14 @@ export function AssignmentChips({
         )}
       </ul>
 
+      {/* onSubmit, not `action`: React resets a form after an action-prop
+          submit, which would wipe the person and date when the server says no. */}
       <form
-        action={(formData) => run(() => createAssignment(formData))}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const formData = new FormData(e.currentTarget);
+          run(() => createAssignment(formData));
+        }}
         className="mt-2 flex flex-wrap items-center gap-2"
       >
         <input type="hidden" name="programId" value={programId} />

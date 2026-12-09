@@ -13,6 +13,7 @@ import { useSetEditor } from "@/components/use-set-editor";
 import { finishSession } from "@/lib/actions/workout";
 import type { ExerciseCatalog } from "@/lib/exercise-catalog";
 import type { Variant } from "@/lib/queries";
+import { unwrap } from "@/lib/action-result";
 import { errorMessage } from "@/lib/format";
 import { completedCount } from "@/lib/session-labels";
 import { useSessionActions } from "@/components/use-session-actions";
@@ -94,10 +95,12 @@ export function GroupPersonCard({
     editor.setError(null);
     try {
       await editor.flush();
-      await finishSession(
-        session.id,
-        { durationMinutes: boardElapsedMinutes || null, ...payload },
-        null,
+      await unwrap(
+        finishSession(
+          session.id,
+          { durationMinutes: boardElapsedMinutes || null, ...payload },
+          null,
+        ),
       );
       setFinishedHere(payload);
       onFinished();

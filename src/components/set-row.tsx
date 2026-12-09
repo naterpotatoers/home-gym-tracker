@@ -235,6 +235,7 @@ export function SetRow({
       {timed ? (
         <UnitCaption caption="sec">
           <StepperInput
+            integer
             size={controlSize}
             step={5}
             value={set.durationSeconds}
@@ -247,6 +248,7 @@ export function SetRow({
       ) : distance ? (
         <UnitCaption caption="ft">
           <StepperInput
+            integer
             size={controlSize}
             step={10}
             value={set.distanceFeet}
@@ -259,6 +261,7 @@ export function SetRow({
       ) : (
         <UnitCaption caption={`reps${set.unilateralMode !== "bilateral" ? "/side" : ""}`}>
           <StepperInput
+            integer
             size={controlSize}
             value={set.reps}
             onChange={(v) => edit({ reps: v })}

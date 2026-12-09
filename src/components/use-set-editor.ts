@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getLiveExtras, getSuggestedLoad, syncSetLogs, updateSetLog } from "@/lib/actions/workout";
+import { unwrap } from "@/lib/action-result";
 import { errorMessage } from "@/lib/format";
-import { randomSuffix } from "@/lib/ids";
+import { newId } from "@/lib/ids";
 import type { Variant } from "@/lib/queries";
 import {
   cascadeInto,
@@ -34,8 +35,18 @@ function stampNow(): number {
 }
 
 function clientSetId(): string {
-  return `sl_${randomSuffix(8)}`;
+  return newId("sl");
 }
+
+// The server actions, unwrapped. Each returns its failure as a value (a
+// thrown message never reaches a production browser — action-result.ts);
+// here that becomes a rejection carrying the real text, so every `.catch`
+// and `await` below reads as it always has — and "run supabase/migrations/…"
+// can be recognised (isMigrationError).
+const saveSet = (set: SetLog) => unwrap(updateSetLog(set));
+const saveList = (sessionId: string, sets: readonly SetLog[]) => unwrap(syncSetLogs(sessionId, sets));
+const loadExtras = (sessionId: string) => unwrap(getLiveExtras(sessionId));
+const loadPrefill = (...args: Parameters<typeof getSuggestedLoad>) => unwrap(getSuggestedLoad(...args));
 
 /**
  * The editing kernel shared by the solo runner and each group-board card: a
@@ -73,6 +84,9 @@ export function useSetEditor(
   /** The error message the pending resync would resolve — only that one is
    *  cleared when it succeeds. */
   const retryingFor = useRef<string | null>(null);
+  /** The last message a failed SAVE put up — the only kind a later
+   *  successful sync may take down (a failed Discard or swap keeps its own). */
+  const saveError = useRef<string | null>(null);
   function writeSnapshot(next: readonly SetLog[] | null) {
     try {
       const key = snapshotKey(session.id);
@@ -109,11 +123,20 @@ export function useSetEditor(
   /** After a successful sync of `list`: if it trains different variants than
    *  the extras were computed for, re-derive them (latest request wins). */
   function afterSync(list: readonly SetLog[]) {
+    // The whole list just saved, so an earlier "save failed" describes
+    // nothing any more — it used to stay up until a reload. Not when the list
+    // has moved on since (that edit has its own save, and its own error), and
+    // never a migration error: that one stays until the file is run.
+    const stale = saveError.current;
+    if (stale !== null && setsRef.current === list && !isMigrationError(stale)) {
+      saveError.current = null;
+      setError((shown) => (shown === stale ? null : shown));
+    }
     const signature = variantSignature(list);
     if (signature === extrasFor.current) return;
     extrasFor.current = signature;
     const request = ++extrasRequest.current;
-    getLiveExtras(session.id)
+    loadExtras(session.id)
       .then((next) => {
         if (next && request === extrasRequest.current) setExtras(next);
       })
@@ -124,21 +147,45 @@ export function useSetEditor(
     setError(errorMessage(e, "Save failed."));
   }
 
+  /** Show a failed save's message, remembered as such (see afterSync). */
+  function reportSave(e: unknown): string {
+    const message = errorMessage(e, "Save failed.");
+    saveError.current = message;
+    setError(message);
+    return message;
+  }
+
   function clearTimers() {
     for (const timer of saveTimers.current.values()) clearTimeout(timer);
     saveTimers.current.clear();
   }
 
-  /** Persist every pending row NOW — the tab may be about to be evicted, so
-   *  fire-and-forget; there may be no state left to report errors into. */
-  function flushPending() {
-    saveSnapshotNow();
+  /**
+   * Persist every pending row NOW — the tab may be about to be evicted.
+   *
+   * The snapshot is written only when THIS tab has work the server may not
+   * have: a row still waiting on its debounce, or an edit the snapshot hasn't
+   * caught up with. Every other write already happens at the edit (commit,
+   * restructure, a failed save). A tab with nothing unsaved holds only the
+   * list it loaded — and the snapshot is shared by every tab on the session,
+   * so writing that list on hide replaced the snapshot of the tab actually
+   * logging; that tab's next reload then "restored" the old list over the
+   * newer sets.
+   *
+   * `stillHere`: the page only went to the background (visibilitychange). A
+   * save that fails then is shown and retried like any other. On pagehide or
+   * unmount there is no screen to report into, and a retry from a dead
+   * editor could overwrite a newer one's work — those failures are left to
+   * the snapshot and the next load.
+   */
+  function flushPending(stillHere = false) {
+    if (pendingSaves.current.size > 0 || snapshotTimer.current !== null) saveSnapshotNow();
     clearTimers();
     const rows = [...pendingSaves.current.values()];
     pendingSaves.current.clear();
     // The snapshot already holds these rows; if the page dies before the
     // saves run, the next load re-sends them.
-    for (const row of rows) void updateSetLog(row).catch(() => {});
+    for (const row of rows) void saveSet(row).catch(stillHere ? retryLater : () => {});
   }
   // Latest-ref pattern (as in use-debounced-save): the once-registered
   // listeners always call the newest closure.
@@ -181,7 +228,7 @@ export function useSetEditor(
       // Only before any edit on this load — never clobber newer local work.
       if (sameList(local, server) || setsRef.current !== server) return;
       commitRef.current(local);
-      syncSetLogs(sessionId, local).then(
+      saveList(sessionId, local).then(
         () => afterSyncRef.current(local),
         (e) => retryLaterRef.current(e),
       );
@@ -195,7 +242,7 @@ export function useSetEditor(
   // unmount covers in-app route changes.
   useEffect(() => {
     const onHide = () => {
-      if (document.visibilityState === "hidden") flushPendingRef.current();
+      if (document.visibilityState === "hidden") flushPendingRef.current(true);
     };
     const onPageHide = () => flushPendingRef.current();
     document.addEventListener("visibilitychange", onHide);
@@ -250,7 +297,7 @@ export function useSetEditor(
           timers.delete(setId);
           const pending = pendingSaves.current.get(setId);
           pendingSaves.current.delete(setId);
-          if (pending) updateSetLog(pending).catch(retryLater);
+          if (pending) saveSet(pending).catch(retryLater);
         }, 600),
       );
     }
@@ -266,8 +313,7 @@ export function useSetEditor(
    * shown and kept.
    */
   function retryLater(e: unknown) {
-    const message = errorMessage(e, "Save failed.");
-    setError(message);
+    const message = reportSave(e);
     saveSnapshotNow();
     if (isMigrationError(message) || closed.current) return;
     retryingFor.current = message;
@@ -275,7 +321,7 @@ export function useSetEditor(
     resyncTimer.current = setTimeout(() => {
       resyncTimer.current = null;
       const list = setsRef.current;
-      syncSetLogs(session.id, list).then(
+      saveList(session.id, list).then(
         () => {
           const resolved = retryingFor.current;
           retryingFor.current = null;
@@ -283,7 +329,7 @@ export function useSetEditor(
           setError((shown) => (shown === resolved ? null : shown));
           afterSync(list);
         },
-        report,
+        reportSave,
       );
     }, RESYNC_DELAY_MS);
   }
@@ -308,7 +354,7 @@ export function useSetEditor(
     // browser aborts in-flight requests on reload BEFORE pagehide, and a
     // server-side timeout may fire after the write committed. Rolling back
     // would rewrite the snapshot and lose the change.
-    syncSetLogs(session.id, renumbered)
+    saveList(session.id, renumbered)
       .then(() => afterSync(renumbered), retryLater)
       .finally(() => setBusy(false));
   }
@@ -350,7 +396,7 @@ export function useSetEditor(
     em: Variant["exerciseModality"],
     rx?: RoutineExercise,
   ): Promise<LoadPrefill> {
-    const prefill = await getSuggestedLoad(
+    const prefill = await loadPrefill(
       session.clientId,
       em.exerciseId,
       em.modalityId,
@@ -458,7 +504,7 @@ export function useSetEditor(
     const next = kept === setsRef.current ? kept : renumber(kept);
     if (next !== setsRef.current) commit(next);
     cancelResync();
-    await syncSetLogs(session.id, next);
+    await saveList(session.id, next);
     // Everything is saved and the session is about to close. (A later edit,
     // if finishing then fails, schedules a fresh snapshot.)
     if (snapshotTimer.current !== null) clearTimeout(snapshotTimer.current);

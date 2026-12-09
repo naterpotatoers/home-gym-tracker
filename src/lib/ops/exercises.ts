@@ -4,7 +4,7 @@ import {
   exerciseMuscleScores as seedExerciseMuscleScores,
   exercises as seedExercises,
 } from "../data/exercises";
-import { assertNoRefs, run, runOrDuplicate, rpc } from "../actions/_helpers";
+import { assertNoRefs, run, runMatched, runOrDuplicate, rpc } from "../actions/_helpers";
 import { supabase } from "../db/client";
 import { assertExerciseIds, isMissingColumn, isMissingTable } from "../db/guards";
 import {
@@ -151,9 +151,9 @@ export async function deleteExercise(exerciseId: string): Promise<string> {
     "This exercise is prescribed in a routine — remove it there first.",
   );
   // Scores and variants cascade via their FKs.
-  await run(
+  await runMatched(
     "deleting exercise",
-    supabase.from("exercises").delete().eq("id", exerciseId),
+    supabase.from("exercises").delete().eq("id", exerciseId).select("id"),
   );
   return exerciseId;
 }

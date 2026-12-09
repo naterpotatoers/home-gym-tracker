@@ -14,6 +14,7 @@ import {
   normalizeExercisePayload,
   routineExerciseProblem,
   setListProblem,
+  namedSetLogProblem,
   setLogProblem,
 } from "./validate";
 
@@ -116,6 +117,45 @@ describe("routineExerciseProblem", () => {
     expect(routineExerciseProblem(bike({ intervalScheme: "20/10" }))).not.toBeNull();
     expect(routineExerciseProblem(bike({ targetWatts: 0 }))).not.toBeNull();
     expect(routineExerciseProblem(bike({ targetRpm: 300 }))).not.toBeNull();
+  });
+  // "99x999/999" fits the scheme text but is 55 hours: its sets would be
+  // longer than a set may be, failing every later save of the session.
+  it("refuses an interval piece longer than four hours", () => {
+    const bike = (intervalScheme: string) => ({
+      ...ok,
+      conditioning: { intervalScheme, targetWatts: null, targetRpm: null },
+    });
+    expect(routineExerciseProblem(bike("99x999/999"))).toMatch(/at most 4 hours/);
+    expect(routineExerciseProblem(bike("99x60/60"))).toBeNull(); // 3.3 h
+    expect(routineExerciseProblem(bike("10x240/120"))).toBeNull(); // an hour
+  });
+});
+
+describe("setLogProblem (whole-number columns)", () => {
+  const lift = {
+    id: "sl", sessionId: "s", exerciseId: "bench_press", modalityId: "dumbbell", position: 4, setNumber: 2,
+    unilateralMode: "bilateral", side: null, reps: 8, weightLbs: 42.5, addedWeightLbs: null,
+    bandId: null, bandRole: null, durationSeconds: null, distanceFeet: null, rir: null,
+    isWarmup: false, completed: true, notes: "", conditioning: null,
+  } as const;
+
+  it("takes whole reps, seconds and feet; pounds may be fractional", () => {
+    expect(setLogProblem(lift)).toBeNull();
+    expect(setLogProblem({ ...lift, reps: null, durationSeconds: 30, distanceFeet: 120 })).toBeNull();
+  });
+
+  // reps/seconds/feet are int columns: a fraction used to reach Postgres and
+  // fail the whole list's sync with a raw type error.
+  it("refuses a fraction in each, in words", () => {
+    expect(setLogProblem({ ...lift, reps: 8.5 })).toMatch(/Reps must be a whole number/);
+    expect(setLogProblem({ ...lift, durationSeconds: 30.5 })).toMatch(/Seconds must be a whole number/);
+    expect(setLogProblem({ ...lift, distanceFeet: 99.9 })).toMatch(/feet must be a whole number/);
+    expect(setLogProblem({ ...lift, rir: 1.5 })).toMatch(/RIR must be a whole number/);
+  });
+
+  it("names the set, since a sync sends the whole list", () => {
+    expect(namedSetLogProblem(lift)).toBeNull();
+    expect(namedSetLogProblem({ ...lift, reps: 8.5 })).toMatch(/^bench press, set 2: Reps must be/);
   });
 });
 

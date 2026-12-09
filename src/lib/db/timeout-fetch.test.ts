@@ -30,6 +30,14 @@ describe("timeoutFetch", () => {
     expect(base.calls()).toBe(1);
   });
 
+  it("names the service that didn't answer", async () => {
+    const base = flaky(2);
+    await expect(timeoutFetch(20, base.fn, "Strava")("https://x.test/activities")).rejects.toThrow(
+      /^Strava didn't answer/,
+    );
+    await expect(timeoutFetch(20, flaky(2).fn)("https://x.test/rest/v1/t")).rejects.toThrow(/^Supabase/);
+  });
+
   it("a read that hangs twice gives up", async () => {
     const base = flaky(2);
     await expect(timeoutFetch(20, base.fn)("https://x.test/rest/v1/t")).rejects.toThrow(/didn't answer/);

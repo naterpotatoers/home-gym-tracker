@@ -17,7 +17,7 @@ export type ExerciseNameEntry = {
 
 /**
  * Client wrapper around the add-exercise fields so a duplicate name comes
- * back as an inline message (the server action throws) instead of the crash
+ * back as an inline message (the action returns its failure) instead of the crash
  * page. Also hints at similar existing names while typing — advisory only;
  * only an exact name/alias match actually blocks, since "Squat Jump"
  * legitimately contains "Squat".

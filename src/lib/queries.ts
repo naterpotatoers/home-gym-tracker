@@ -11,6 +11,7 @@ import { conditioningSetLabel, loadLabel } from "./session-labels";
 import { toBlocks, type Block } from "./set-blocks";
 import { weighInHistory } from "./weigh-ins";
 import {
+  beatsE1rm,
   bestE1rm,
   fieldLoad,
   implementsPerRep,
@@ -209,17 +210,16 @@ export function latestSet(data: GymData, sets: readonly SetLog[]): SetLog | null
   return latest;
 }
 
-/** Every exercise × modality anyone has actually trained, with who trained
- *  it and when — feeds the picker's "Recent" group. */
+/** Every exercise × modality anyone has actually trained, and the last day
+ *  EACH person trained it — feeds the picker's "Recent" group. */
 type TrainedVariant = {
   exerciseId: ExerciseId;
   modalityId: ModalityId;
-  clients: ClientId[];
-  lastDate: string;
+  lastByClient: Map<ClientId, string>;
 };
 
 function trainedVariants(data: GymData): TrainedVariant[] {
-  const byKey = new Map<string, TrainedVariant & { clientSet: Set<ClientId> }>();
+  const byKey = new Map<string, TrainedVariant>();
   for (const set of data.setLogs) {
     if (set.isWarmup || !set.completed) continue;
     const session = data.sessionById.get(set.sessionId);
@@ -227,21 +227,14 @@ function trainedVariants(data: GymData): TrainedVariant[] {
     const key = variantKey(set.exerciseId, set.modalityId);
     let row = byKey.get(key);
     if (!row) {
-      row = {
-        exerciseId: set.exerciseId,
-        modalityId: set.modalityId,
-        clients: [],
-        lastDate: session.date,
-        clientSet: new Set(),
-      };
+      row = { exerciseId: set.exerciseId, modalityId: set.modalityId, lastByClient: new Map() };
       byKey.set(key, row);
     }
-    row.clientSet.add(session.clientId);
-    if (session.date > row.lastDate) row.lastDate = session.date;
+    const last = row.lastByClient.get(session.clientId);
+    if (last === undefined || session.date > last) row.lastByClient.set(session.clientId, session.date);
   }
   const { exerciseById } = exerciseLookup(data);
   return [...byKey.values()]
-    .map(({ clientSet, ...row }) => ({ ...row, clients: [...clientSet] }))
     .sort(
       (a, b) =>
         (exerciseById.get(a.exerciseId)?.name ?? "").localeCompare(
@@ -290,7 +283,9 @@ export function sessionRecap(data: GymData, sessionId: string) {
     return {
       ...block,
       done: block.sets.filter((s) => s.completed).length,
-      pr: best !== null && prior !== null && best > prior ? { bestLbs: best, priorLbs: prior } : null,
+      // A real gain, not a tie that rounds to the same pounds (70×10 then
+      // 80×5 are both "93 lb"): the same bar the stall check uses.
+      pr: best !== null && prior !== null && beatsE1rm(best, prior) ? { bestLbs: best, priorLbs: prior } : null,
     };
   });
   return {
@@ -301,18 +296,26 @@ export function sessionRecap(data: GymData, sessionId: string) {
 }
 
 /** The most recently trained variants, as picker keys — pins a "Recent"
- *  group so mid-workout adds don't mean scrolling ~100 rows. No clientId =
+ *  group so mid-workout adds don't mean scrolling ~100 rows. With a clientId
+ *  it is THAT person's order, by the last day they trained each (someone else
+ *  doing the lift today must not reshuffle it); without one it is
  *  household-wide (the routine editor has no person in scope). */
 export function recentVariantKeys(
   data: GymData,
   clientId?: ClientId,
   limit = 8,
 ): string[] {
-  return trainedVariants(data)
-    .filter((v) => (clientId ? v.clients.includes(clientId) : true))
+  const recent: { key: string; lastDate: string }[] = [];
+  for (const v of trainedVariants(data)) {
+    const lastDate = clientId
+      ? v.lastByClient.get(clientId)
+      : [...v.lastByClient.values()].reduce((a, b) => (a > b ? a : b));
+    if (lastDate) recent.push({ key: variantKey(v.exerciseId, v.modalityId), lastDate });
+  }
+  return recent
     .sort((a, b) => b.lastDate.localeCompare(a.lastDate))
     .slice(0, limit)
-    .map((v) => variantKey(v.exerciseId, v.modalityId));
+    .map((r) => r.key);
 }
 
 /**

@@ -43,15 +43,16 @@ function nullIfMissing(e: unknown): null {
 }
 
 /** `orderBy` must end on a unique key (the id or the full composite PK) so
- *  pages are stable — see fetchAllPages. */
+ *  pages are stable — see fetchAllPages. The first page also asks for the
+ *  row count, which is what lets the rest be read at once. */
 async function fetchAll(table: string, orderBy: readonly string[]) {
-  return fetchAllPages(async (from, to) => {
-    let query = supabase.from(table).select("*");
+  return fetchAllPages(async (from, to, withTotal) => {
+    let query = supabase.from(table).select("*", withTotal ? { count: "exact" } : undefined);
     for (const column of orderBy) query = query.order(column);
-    const { data, error } = await query.range(from, to);
+    const { data, error, count } = await query.range(from, to);
     if (isMissingTable(error)) throw new TablesMissingError(`table ${table} missing`);
     if (error) throw new Error(`loading ${table}: ${error.message}`);
-    return data;
+    return { rows: data, total: count };
   });
 }
 

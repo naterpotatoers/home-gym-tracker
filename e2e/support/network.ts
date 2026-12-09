@@ -34,6 +34,44 @@ export async function holdSetSaves(page: Page) {
   };
 }
 
+/**
+ * Fail every set save (the connection drops) until `stopFailing()`. Unlike a
+ * held save the app hears about this one: it shows the error and retries.
+ */
+export async function failSetSaves(page: Page) {
+  let failing = true;
+  let failed = 0;
+  await page.route("**/*", (route) => {
+    if (!failing || !isSetSave(route.request())) return route.fallback();
+    failed++;
+    return route.abort("connectionfailed");
+  });
+  return {
+    get count() {
+      return failed;
+    },
+    stopFailing: () => {
+      failing = false;
+    },
+  };
+}
+
+/** The tab goes to the background (another app, another tab) without being
+ *  closed — the moment the runner flushes its unsaved rows — and comes back. */
+export async function sendToBackground(page: Page) {
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+}
+
+export async function bringToFront(page: Page) {
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+}
+
 /** Record the body size of every set-save response until `stop()`. */
 export function watchSetSaveResponses(page: Page) {
   const sizes: Promise<number>[] = [];

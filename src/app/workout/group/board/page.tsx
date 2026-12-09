@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { GroupBoard } from "@/components/group-board";
 import { PageShell } from "@/components/ui";
@@ -5,6 +6,8 @@ import { loadGymData } from "@/lib/db/snapshot";
 import { catalogSlice } from "@/lib/exercise-catalog";
 import { availableVariants } from "@/lib/queries";
 import { livePerson } from "@/lib/live-session";
+
+export const metadata: Metadata = { title: "Group board" };
 
 export default async function GroupBoardPage({
   searchParams,

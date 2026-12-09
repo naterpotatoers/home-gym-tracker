@@ -22,6 +22,10 @@ export function WeeklyBars({
     <div
       className="mt-2 grid items-end gap-1"
       style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}
+      // A group, so the name is announced (on a bare div it is ignored) and
+      // each week's printed number and date are still read — `img` would
+      // hide them.
+      role="group"
       aria-label={ariaLabel}
     >
       {weeks.map((w, i) => (

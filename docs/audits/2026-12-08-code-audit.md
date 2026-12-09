@@ -131,7 +131,8 @@ In rough order of value.
    `src/lib/`). Harmless; un-export when next touching each file.
 10. **Redirect-only routes** (`/workout`, `/workout/group`, `/metrics`,
     `/metrics/heatmap`) can go once nothing links to them.
-11. **CI has no build step of its own.** `.github/workflows/ci.yml` runs
+11. *(Done 2026-12-09 — see `2026-12-08-correctness-review.md`, section D.)*
+    **CI has no build step of its own.** `.github/workflows/ci.yml` runs
     typecheck, lint and unit tests, then the e2e suite; the production build
     happens only inside Playwright's web-server start. A build failure
     therefore shows up as "the e2e server didn't start". Add `npm run build`
@@ -151,29 +152,39 @@ Not audit findings, listed so this document matches the branch:
 - `cardioWeekLine` moved to `src/lib/cardio.ts` and now covers runs, walks and
   bike pieces.
 
-## Still open on this branch (as of 2026-12-08)
+## Still open on this branch (as of 2026-12-09)
 
-The branch `cleanup-walks-bp` is committed locally and not pushed. What is
-left before it can be called done:
+The commits on `cleanup-walks-bp` (through `c577470`) are local and not
+pushed. On top of them, **the correctness review's changes are not committed**
+— about a hundred files in the working tree
+(`docs/audits/2026-12-08-correctness-review.md` lists every one by finding).
+`npm run verify` and `npm run e2e` pass on that tree.
 
-1. **Run the migrations** in the Supabase SQL editor, in any order:
-   `2026-12-08-walks.sql`, `2026-12-08-blood-pressure.sql`, and optionally
-   `2026-12-08-drop-fill-exercise-cues.sql`. Until then the Cardio and Log
-   tabs show a "run this file" note and the forms return the same message.
-2. **Test the write paths**, which could not run without the tables: log a
-   walk with and without miles, check the next form starts at the last
-   distance, delete it; log a reading for today and for a past day, check the
-   category word, the 30-day average and the legend, delete it.
-3. **Look at the new forms at phone width and in light mode.** Both were only
-   seen at desktop width in dark mode. The walk list, the blood-pressure form
-   and its history were seen with temporary sample data in a local build, not
-   with real rows.
-4. **Decide on the legend's last sentence** (`bp-history.tsx`). It quotes the
+What is left before the branch can be called done:
+
+1. **Commit the review's work**, one finding per commit as this audit asked
+   (groups A–E in the review are the natural order), then push. The first push
+   is also the first run of the new two-job CI workflow — watch it; it has
+   only been parsed and its build step run locally.
+2. **Try two fixes on an iPhone**, which no desktop browser can show: the
+   Start button and the routine editor's Coverage button sit clear of the tab
+   bar and the home indicator; a run's time ("27:30") can be typed.
+3. **Test the walk and blood-pressure write paths.** Both tables now exist
+   (the migrations have been run; both were empty on 2026-12-09): log a walk
+   with and without miles, check the next form starts at the last distance,
+   delete it; log a reading for today and for a past day, check the category
+   word, the 30-day average and the legend, delete it.
+4. **Look at the walk and blood-pressure forms at phone width and in light
+   mode**, with real rows. They were only seen at desktop width in dark mode,
+   with temporary sample data.
+5. **Decide on the legend's last sentence** (`bp-history.tsx`). It quotes the
    American Heart Association's guidance for a reading over 180/120
    (re-measure, contact a doctor, call 911 with symptoms). This was not asked
    for; remove it if the legend should only explain the categories.
+6. **Two decisions the review left open**: whether a program should stay out
+   of the launcher until its start date (today it serves week 1 early), and
+   what counts as a bodyweight PR (today it follows the scale). Both are in
+   the review's follow-ups, items 3 and 5.
+7. Optional: run `2026-12-08-drop-fill-exercise-cues.sql`.
 
-What was checked: `npm run verify` (626 unit tests, build) and `npm run e2e`
-(11 of 11 against the live database) pass on the final commit; the Cardio and
-Log tabs load and show their notes on the un-migrated database, and the walk
-form returns the "run the migration" message.
+The app lock stays as decided on 2026-12-08: not protected, left for now.

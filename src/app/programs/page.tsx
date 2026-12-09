@@ -1,8 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { PlusIcon } from "@/components/icons";
-import { Button, Chip, Input, PageShell, Section } from "@/components/ui";
+import { CreateNamedForm } from "@/components/create-named-form";
+import { MaintenanceForm } from "@/components/maintenance-form";
+import { Chip, PageShell, Section } from "@/components/ui";
 import { createProgram } from "@/lib/actions/programs";
-import { MaintenanceSubmit } from "@/components/maintenance-submit";
 import { addBuiltInRoutines, createRoutine, updateBuiltInRoutines } from "@/lib/actions/routines";
 import { builtInRoutineDrift } from "@/lib/built-in-routines";
 import { loadGymData } from "@/lib/db/snapshot";
@@ -15,6 +16,8 @@ const listClass = "divide-y divide-border overflow-hidden rounded-xl border bord
 const rowClass =
   "flex min-h-11 flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-2 hover:bg-current/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60 md:flex-nowrap";
 const summaryClass = "w-full truncate text-xs text-muted md:w-auto md:min-w-0 md:flex-1";
+
+export const metadata: Metadata = { title: "Plan" };
 
 /**
  * Planning hub: programs (weekly schedules) and the routines they're built
@@ -35,12 +38,7 @@ export default async function PlanPage() {
       <Section
         title="Programs"
         action={
-          <form action={createProgram} className="flex flex-wrap items-center gap-2 pb-1">
-            <Input type="text" name="name" required placeholder="Name" aria-label="New program name" size="sm" className="w-40" />
-            <Button type="submit" variant="primary" size="sm">
-              <PlusIcon size={16} /> New program
-            </Button>
-          </form>
+          <CreateNamedForm action={createProgram} label="New program" nameLabel="New program name" />
         }
       >
         <ul className={listClass}>
@@ -80,12 +78,7 @@ export default async function PlanPage() {
       <Section
         title="Routines"
         action={
-          <form action={createRoutine} className="flex flex-wrap items-center gap-2 pb-1">
-            <Input type="text" name="name" required placeholder="Name" aria-label="New routine name" size="sm" className="w-40" />
-            <Button type="submit" variant="primary" size="sm">
-              <PlusIcon size={16} /> New routine
-            </Button>
-          </form>
+          <CreateNamedForm action={createRoutine} label="New routine" nameLabel="New routine name" />
         }
       >
         {(drift.missing.length > 0 || drift.changed.length > 0) && (
@@ -103,21 +96,19 @@ export default async function PlanPage() {
               )}
             </p>
             {drift.missing.length > 0 && (
-              <form action={addBuiltInRoutines}>
-                <MaintenanceSubmit
-                  label={`Add ${plural(drift.missing.length, "finisher")}`}
-                  pendingLabel="Adding…"
-                />
-              </form>
+              <MaintenanceForm
+                action={addBuiltInRoutines}
+                label={`Add ${plural(drift.missing.length, "finisher")}`}
+                pendingLabel="Adding…"
+              />
             )}
             {drift.changed.length > 0 && (
-              <form action={updateBuiltInRoutines}>
-                <MaintenanceSubmit
-                  label={`Update ${plural(drift.changed.length, "finisher")}`}
-                  pendingLabel="Updating…"
-                  confirmText={`Replace ${plural(drift.changed.length, "built-in finisher")} with the current version? Edits you made to them will be lost.`}
-                />
-              </form>
+              <MaintenanceForm
+                action={updateBuiltInRoutines}
+                label={`Update ${plural(drift.changed.length, "finisher")}`}
+                pendingLabel="Updating…"
+                confirmText={`Replace ${plural(drift.changed.length, "built-in finisher")} with the current version? Edits you made to them will be lost.`}
+              />
             )}
           </div>
         )}

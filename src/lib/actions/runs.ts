@@ -1,5 +1,7 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
+import { formSafely, safely, type ActionResult } from "../action-result";
 import { supabase } from "../db/client";
 import { assertClientId, isMissingTable } from "../db/guards";
 import { rowToRun, runToRow, type RunRow } from "../db/mappers";
@@ -25,36 +27,40 @@ const MISSING_TABLE =
 
 /** Hand-logged run: miles + moving time (pace is derived, never stored). */
 export async function logRun(formData: FormData): Promise<FormResult> {
-  const clientId = formText(formData, "clientId");
-  await assertClientId(clientId);
-  const form = parseRunForm(formData);
-  if ("error" in form) return form;
-  const { error } = await supabase.from("runs").insert(
-    runToRow({
-      id: newId("run"),
-      clientId,
-      ...form,
-      avgHeartRate: null,
-      elevationGainFt: null,
-      name: "",
-      source: "manual",
-      externalId: null,
-    }),
-  );
-  if (isMissingTable(error)) return { error: MISSING_TABLE };
-  if (error) throw new Error(`logging run: ${error.message}`);
-  revalidateAll();
-  return null;
+  return formSafely(async () => {
+    const clientId = formText(formData, "clientId");
+    await assertClientId(clientId);
+    const form = parseRunForm(formData);
+    if ("error" in form) return form;
+    const { error } = await supabase.from("runs").insert(
+      runToRow({
+        id: newId("run"),
+        clientId,
+        ...form,
+        avgHeartRate: null,
+        elevationGainFt: null,
+        name: "",
+        source: "manual",
+        externalId: null,
+      }),
+    );
+    if (isMissingTable(error)) return { error: MISSING_TABLE };
+    if (error) throw new Error(`logging run: ${error.message}`);
+    revalidateAll();
+    return null;
+  });
 }
 
 /** Only hand-logged runs delete — an import would just come back on the
  *  next sync (delete it in Strava/Garmin instead). */
-export async function deleteRun(id: string): Promise<void> {
-  await runMatched(
-    "deleting run",
-    supabase.from("runs").delete().eq("id", id).eq("source", "manual").select("id"),
-  );
-  revalidateAll();
+export async function deleteRun(id: string): Promise<ActionResult> {
+  return safely(async () => {
+    await runMatched(
+      "deleting run",
+      supabase.from("runs").delete().eq("id", id).eq("source", "manual").select("id"),
+    );
+    revalidateAll();
+  });
 }
 
 /**
@@ -131,24 +137,53 @@ async function syncRunSource(
     await run(label, supabase.from("runs").update(fields).eq("id", id));
   }
   revalidateAll();
-  return { imported: plan.fresh.length, updated: plan.known.length, skipped: plan.duplicates };
+  return {
+    imported: plan.fresh.length,
+    updated: plan.known.length,
+    skipped: plan.duplicates + plan.unusable,
+  };
+}
+
+/** A sync never throws to its button: a database failure comes back as the
+ *  same `{ error }` a provider failure does. The Cardio tab syncs by itself
+ *  on open, so a throw here used to replace the whole page with the error
+ *  screen — and its message never reaches a production browser anyway
+ *  (action-result.ts). */
+async function reported(
+  sync: () => Promise<RunSyncResult>,
+  fallback: string,
+): Promise<RunSyncResult> {
+  try {
+    return await sync();
+  } catch (e) {
+    unstable_rethrow(e);
+    return { error: errorMessage(e, fallback) };
+  }
 }
 
 export async function syncStrava(): Promise<RunSyncResult> {
   const config = stravaConfig();
   if (!config) return { error: "Strava isn't set up — see README › Strava." };
-  return syncRunSource("strava", config.athlete, async (from) => {
-    // Day 0 of the UTC calendar → epoch seconds; a day of slack covers zones.
-    const activities = await fetchRunActivities(config, (utcDay(from) - 1) * 86_400);
-    return activities.map((a) => runFromActivity(a, config.athlete));
-  });
+  return reported(
+    () =>
+      syncRunSource("strava", config.athlete, async (from) => {
+        // Day 0 of the UTC calendar → epoch seconds; a day of slack covers zones.
+        const activities = await fetchRunActivities(config, (utcDay(from) - 1) * 86_400);
+        return activities.map((a) => runFromActivity(a, config.athlete));
+      }),
+    "Strava sync failed.",
+  );
 }
 
 export async function syncGarmin(): Promise<RunSyncResult> {
   const config = garminConfig();
   if (!config) return { error: "Garmin isn't set up — see README › Garmin." };
-  return syncRunSource("garmin", config.athlete, async (from) => {
-    const activities = await fetchActivities(config, addDaysIso(from, -1), localTodayIso());
-    return activities.filter(isGarminRun).map((a) => runFromGarmin(a, config.athlete));
-  });
+  return reported(
+    () =>
+      syncRunSource("garmin", config.athlete, async (from) => {
+        const activities = await fetchActivities(config, addDaysIso(from, -1), localTodayIso());
+        return activities.filter(isGarminRun).map((a) => runFromGarmin(a, config.athlete));
+      }),
+    "Garmin sync failed.",
+  );
 }

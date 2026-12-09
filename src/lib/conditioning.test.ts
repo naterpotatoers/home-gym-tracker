@@ -11,6 +11,8 @@ import {
   schemeSeconds,
   targetLabel,
   targetResult,
+  fitScheme,
+  MAX_PIECE_SECONDS,
 } from "./conditioning";
 import {
   bikePast,
@@ -98,6 +100,13 @@ describe("interval schemes", () => {
     for (const bad of [null, "", "8x20", "0x20/10", "8x0/10", "8 x 20/10", "100x20/10"]) {
       expect(parseIntervalScheme(bad)).toBeNull();
     }
+  });
+  it("fitScheme trims the rounds of a piece too long to save", () => {
+    expect(fitScheme({ rounds: 8, workSeconds: 20, restSeconds: 10 })).toEqual({ rounds: 8, workSeconds: 20, restSeconds: 10 });
+    const trimmed = fitScheme({ rounds: 99, workSeconds: 999, restSeconds: 999 });
+    expect(trimmed).toEqual({ rounds: 7, workSeconds: 999, restSeconds: 999 });
+    expect(schemeSeconds(trimmed)).toBeLessThanOrEqual(MAX_PIECE_SECONDS);
+    expect(fitScheme({ rounds: 99, workSeconds: 60, restSeconds: 60 }).rounds).toBe(99); // 3.3 h fits
   });
   it("a piece runs the scheme's length, else the row's, else 5:00", () => {
     expect(pieceSeconds({ conditioning: ROW, durationSeconds: 999 })).toBe(240);
@@ -246,6 +255,38 @@ describe("conditioningTarget", () => {
       intervalScheme: null,
       targetWatts: 150,
       targetRpm: null,
+    });
+  });
+});
+
+describe("a piece logged with nothing typed still happened", () => {
+  // No target, no readout, no scheme → the mapper stores conditioning as null.
+  const blank = { extra: { conditioning: null } };
+
+  it("counts in the week line and the history", () => {
+    const data = buildGymData({
+      ...seed,
+      sessions: [session("s_blank", "2026-12-07")],
+      setLogs: [piece("sl_blank", "s_blank", {}, blank.extra)],
+    });
+    expect(conditioningPieceDates(data, "nate")).toEqual(["2026-12-07"]);
+    expect(cardioWeekLine(data, "nate", "2026-12-08")).toBe("1 bike piece");
+    const [summary] = conditioningSummaries(data, "nate");
+    expect(summary.recent).toHaveLength(1);
+    expect(summary.recent[0]).toMatchObject({ date: "2026-12-07", target: null, readout: null });
+    expect(summary.points).toEqual([]); // no watts, so nothing to chart
+  });
+
+  it("a blank warm-up is the last warm-up: the next one keeps its length", () => {
+    const data = buildGymData({
+      ...seed,
+      sessions: [session("s_blank_wu", "2026-12-07")],
+      setLogs: [piece("sl_blank_wu", "s_blank_wu", {}, { conditioning: null, isWarmup: true, durationSeconds: 300 })],
+    });
+    expect(warmupSummary(data, "nate", "echo_bike")?.recent).toHaveLength(1);
+    expect(warmupPlan(data, "nate")).toMatchObject({
+      durationSeconds: 300,
+      target: { intervalScheme: null, targetWatts: null, targetRpm: null },
     });
   });
 });

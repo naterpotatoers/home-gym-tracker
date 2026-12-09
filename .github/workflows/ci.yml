@@ -6,19 +6,13 @@ on:
   pull_request:
     branches: [main]
 
-# The e2e suite writes (and deletes) throwaway rows in the LIVE Supabase DB:
-# never let two runs overlap.
-concurrency:
-  group: e2e-live-db
-  cancel-in-progress: false
-
 jobs:
+  # Typecheck, lint, unit tests and the production build. Touches no database
+  # and shares nothing, so every push gets its own run: nothing waits behind
+  # another run and nothing is cancelled.
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,6 +23,39 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      - name: Production build
+        run: npm run build
+        env:
+          # The build reads no data (every page renders on request); the
+          # client only needs the two settings to exist.
+          SUPABASE_URL: https://build.invalid
+          SUPABASE_PUBLISHABLE_KEY: build-placeholder
+
+  e2e:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The e2e suite writes (and deletes) throwaway rows in the LIVE Supabase
+    # DB: never let two runs overlap. Only this job holds the group — on the
+    # whole workflow it also made typecheck/lint/unit wait, and GitHub cancels
+    # a waiting run when a newer one queues behind it.
+    concurrency:
+      group: e2e-live-db
+      cancel-in-progress: false
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+      # Not a secret: this job starts the app itself, on the runner's own
+      # localhost, so the token only has to match between that server and the
+      # specs. Without one the API answers 503 and mirror.spec.ts skips itself.
+      GYM_API_TOKEN: ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
       - name: End-to-end (builds and starts the app on :3100)

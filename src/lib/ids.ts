@@ -8,10 +8,17 @@ export function randomSuffix(length: number): string {
   return [...bytes].map((b) => (b % 36).toString(36)).join("");
 }
 
+/** Random characters in a new id. 8 hex characters is 32 bits: at the
+ *  ~20k set rows a year this gym logs, two sets sharing an id becomes likely
+ *  within a few years — and a clashing set id fails every retry of that
+ *  session's sync ("set belongs to another session"). 12 is 48 bits. Ids
+ *  already stored keep their length. */
+export const ID_SUFFIX_LENGTH = 12;
+
 /** New-record ids keep the readable-slug convention: a short prefix says what
  *  the row is, a random suffix keeps it unique without a counter. */
 export function newId(prefix: string): string {
-  return `${prefix}_${randomSuffix(8)}`;
+  return `${prefix}_${randomSuffix(ID_SUFFIX_LENGTH)}`;
 }
 
 /** For rows the user names (routines, programs): the name is the readable part

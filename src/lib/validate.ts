@@ -8,7 +8,8 @@ import {
   scoreForRole,
 } from "./exercise-catalog";
 import { nameKey, normalizeName, parseCues } from "./names";
-import { parseIntervalScheme } from "./conditioning";
+import { MAX_PIECE_SECONDS, parseIntervalScheme, schemeSeconds } from "./conditioning";
+import { isCalendarDay } from "./periods";
 import { bandById, equipment } from "./data/equipment";
 import { foodCategories } from "./data/food-categories";
 import { modalities } from "./data/modalities";
@@ -103,9 +104,10 @@ export const GOALS = Object.keys(GOAL_LABELS) as Goal[];
 /** Programs cap out at a year of weeks — shared by actions and the grid UI. */
 export const MAX_PROGRAM_WEEKS = 52;
 
-/** Local ISO day string (YYYY-MM-DD) — the app's only date wire format. */
+/** Local ISO day string (YYYY-MM-DD) — the app's only date wire format. A
+ *  real day, not just the shape (isCalendarDay). */
 export function isIsoDate(value: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value);
+  return isCalendarDay(value);
 }
 
 const movementPatternSet = new Set<string>(movementPatterns);
@@ -167,12 +169,18 @@ export function setLogProblem(set: SetLog): string | null {
   if (set.bandRole !== null && !isBandRole(set.bandRole)) return `bad band role ${set.bandRole}`;
   if (!Number.isInteger(set.position) || set.position < 1) return `bad position ${set.position}`;
   if (!Number.isInteger(set.setNumber) || set.setNumber < 1) return `bad set number ${set.setNumber}`;
-  if (!isCount(set.reps, 1000)) return `bad reps ${set.reps}`;
-  if (!isCount(set.rir, 10)) return `bad RIR ${set.rir}`;
+  if (!isCount(set.reps, 1000)) return `Reps must be a whole number, 0–1000 (got ${set.reps}).`;
+  if (!isCount(set.rir, 10)) return `RIR must be a whole number, 0–10 (got ${set.rir}).`;
   if (!isAmount(set.weightLbs, 2000)) return `bad weight ${set.weightLbs}`;
   if (!isAmount(set.addedWeightLbs, 2000)) return `bad added weight ${set.addedWeightLbs}`;
-  if (!isAmount(set.durationSeconds, 86_400)) return `bad duration ${set.durationSeconds}`;
-  if (!isAmount(set.distanceFeet, 1_000_000)) return `bad distance ${set.distanceFeet}`;
+  // Whole numbers: both are int columns, and Postgres refuses 30.5 with a
+  // raw type error — for the whole list, when it arrives in a sync.
+  if (!isCount(set.durationSeconds, 86_400)) {
+    return `Seconds must be a whole number, up to a day (got ${set.durationSeconds}).`;
+  }
+  if (!isCount(set.distanceFeet, 1_000_000)) {
+    return `Distance in feet must be a whole number (got ${set.distanceFeet}).`;
+  }
   if (set.conditioning) {
     const c = set.conditioning;
     const problem = conditioningTargetProblem(c);
@@ -185,10 +193,24 @@ export function setLogProblem(set: SetLog): string | null {
   return null;
 }
 
+/** setLogProblem with the set named — a sync sends the whole list, so
+ *  "Reps must be…" alone doesn't say which row to fix: "bench press, set 2:
+ *  Reps must be a whole number…". (Exercise ids are readable slugs.) */
+export function namedSetLogProblem(set: SetLog): string | null {
+  const problem = setLogProblem(set);
+  return problem ? `${set.exerciseId.replaceAll("_", " ")}, set ${set.setNumber}: ${problem}` : null;
+}
+
 /** A conditioning target's rules — the same CHECKs the database enforces. */
 function conditioningTargetProblem(t: ConditioningTarget): string | null {
-  if (t.intervalScheme !== null && !parseIntervalScheme(t.intervalScheme)) {
-    return `bad interval scheme ${t.intervalScheme}`;
+  if (t.intervalScheme !== null) {
+    const scheme = parseIntervalScheme(t.intervalScheme);
+    if (!scheme) return `bad interval scheme ${t.intervalScheme}`;
+    // The text allows 99x999/999 — 55 hours. Its sets would then be longer
+    // than a set may be, and every later save of that session would fail.
+    if (schemeSeconds(scheme) > MAX_PIECE_SECONDS) {
+      return `An interval piece can run at most ${MAX_PIECE_SECONDS / 3600} hours (${t.intervalScheme} is longer).`;
+    }
   }
   if (t.targetWatts !== null && (!isCount(t.targetWatts, 2000) || t.targetWatts < 1)) {
     return "Target watts must be 1–2000.";

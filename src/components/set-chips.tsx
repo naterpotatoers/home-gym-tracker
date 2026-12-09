@@ -21,6 +21,9 @@ export function SetChips({ sets }: { sets: readonly SetLog[] }) {
         >
           {set.isWarmup && <span className="mr-1 text-xs text-muted">W</span>}
           {compactSet(set)}
+          {/* The strike-through is the look; this is the word (a `title`
+              is hover-only, and not read). */}
+          {!set.completed && <span className="sr-only"> skipped</span>}
         </span>
       ))}
     </span>

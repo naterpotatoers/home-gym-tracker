@@ -9,6 +9,7 @@
 
 import Link from "next/link";
 import { ArrowLeftIcon } from "@/components/icons";
+import { parseNumberField } from "@/lib/math";
 
 /** The keyboard focus treatment for every hand-rolled interactive element —
  *  never a bare `outline-none`. */
@@ -63,12 +64,16 @@ export function Textarea({ className = "", rows = 2, ...props }: React.Component
   );
 }
 
-/** Numeric field: null-safe value/onChange, decimal keypad on touch. */
+/** Numeric field: null-safe value/onChange, decimal keypad on touch.
+ *  `integer` is for counts — reps, sets, seconds, feet, watts, rpm: the digit
+ *  keypad, and a typed fraction is dropped as it is entered. Those columns
+ *  are whole numbers; one "8.5" used to fail the save of the whole set list. */
 export function NumberInput({
   value,
   onChange,
   min,
   step,
+  integer = false,
   size = "md",
   placeholder,
   className = "w-20",
@@ -78,6 +83,7 @@ export function NumberInput({
   onChange: (value: number | null) => void;
   min?: number;
   step?: number;
+  integer?: boolean;
   size?: ControlSize;
   placeholder?: string;
   className?: string;
@@ -88,12 +94,12 @@ export function NumberInput({
     <input
       type="number"
       aria-label={ariaLabel}
-      inputMode="decimal"
+      inputMode={integer ? "numeric" : "decimal"}
       value={value ?? ""}
       min={min}
       step={step}
       placeholder={placeholder}
-      onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
+      onChange={(e) => onChange(parseNumberField(e.target.value, integer))}
       // Native spinners are hidden — they'd eat the narrow field's width, and
       // every numeric flow has its own +/- steppers or touch keypad.
       className={`${inputClass} ${inputSize[size]} text-right font-mono [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${className}`}
@@ -110,6 +116,7 @@ export function StepperInput({
   min = 0,
   max,
   step = 1,
+  integer = false,
   size = "md",
   className = "w-20",
   wrapperClassName = "",
@@ -120,6 +127,8 @@ export function StepperInput({
   min?: number;
   max?: number;
   step?: number;
+  /** A count (reps, seconds…): whole numbers only — see NumberInput. */
+  integer?: boolean;
   size?: ControlSize;
   /** The input's classes (width). */
   className?: string;
@@ -149,6 +158,7 @@ export function StepperInput({
         onChange={onChange}
         min={min}
         step={step}
+        integer={integer}
         size={size}
         className={className}
         ariaLabel={label}

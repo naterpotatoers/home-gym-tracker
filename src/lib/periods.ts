@@ -12,6 +12,16 @@
  *  bundles (this module is imported by 'use client' components too). */
 const GYM_TZ = process.env.NEXT_PUBLIC_GYM_TZ ?? "America/Los_Angeles";
 
+/** Whether `text` is a real calendar day written YYYY-MM-DD. The shape alone
+ *  isn't enough: 2026-02-31 and 2026-13-01 have it, and Postgres refuses
+ *  both with a raw error (as it does year 0000). */
+export function isCalendarDay(text: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text) || text.startsWith("0000")) return false;
+  const time = Date.parse(`${text}T00:00:00Z`);
+  // An impossible day either fails to parse or rolls over into the next month.
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === text;
+}
+
 export function addDaysIso(iso: string, days: number): string {
   const date = new Date(`${iso}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days);
@@ -86,12 +96,6 @@ export function relativeDayLabel(iso: string, todayIso: string): string {
   if (days < 60) return `${Math.floor(days / 7)} wk ago`;
   if (days < 730) return `${Math.floor(days / 30)} mo ago`;
   return `${Math.floor(days / 365)} yr ago`;
-}
-
-/** Today's weekday at the gym — derived from the same ISO string as
- *  localTodayIso() so the two can never disagree across midnight. */
-export function todayDow(): number {
-  return isoDow(localTodayIso());
 }
 
 /** Whole years between two ISO days — pure string math, no Date. */

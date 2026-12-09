@@ -1,15 +1,33 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { WorkoutRunner } from "@/components/workout-runner";
 import { BackLink, Chip, clientBorderStyle, ColorDot, PageShell, Stat, Tag } from "@/components/ui";
 import { ModalityChip } from "@/components/modality-chip";
 import { livePerson } from "@/lib/live-session";
 import { catalogSlice } from "@/lib/exercise-catalog";
+import { snapshotTitle } from "@/lib/page-title";
 import { localDayLabel } from "@/lib/periods";
 import { loadGymData } from "@/lib/db/snapshot";
 import { availableVariants, sessionRecap } from "@/lib/queries";
 import { lbs } from "@/lib/format";
 import { isBikeWarmupBlock } from "@/lib/warmup";
 import { SetRecap } from "@/components/set-recap";
+
+/** "Nate · Full Body A" — who and what, live or as a recap. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ sessionId: string }>;
+}): Promise<Metadata> {
+  const { sessionId } = await params;
+  return snapshotTitle((data) => {
+    const session = data.sessionById.get(sessionId);
+    if (!session) return null;
+    const who = data.clientById.get(session.clientId)?.firstName ?? session.clientId;
+    const what = data.routineById.get(session.routineId ?? "")?.name ?? "Session";
+    return `${who} · ${what}`;
+  });
+}
 
 export default async function SessionPage({
   params,

@@ -1,4 +1,4 @@
-import { MaintenanceSubmit } from "@/components/maintenance-submit";
+import { MaintenanceForm } from "@/components/maintenance-form";
 import { Caret, summaryClass } from "@/components/ui";
 import { importSeedExercises, resyncSeedCatalogScores } from "@/lib/actions/exercises";
 import { exercises as seedExercises } from "@/lib/data/exercises";
@@ -23,9 +23,12 @@ export function CatalogMaintenance({ catalogEmpty }: { catalogEmpty: boolean }) 
               The exercise tables are empty. Import the built-in catalog ({count} exercises with muscle scores,
               equipment variants and coaching cues) to start.
             </p>
-            <form action={importSeedExercises}>
-              <MaintenanceSubmit variant="primary" label="Import seed catalog" pendingLabel="Importing…" />
-            </form>
+            <MaintenanceForm
+              action={importSeedExercises}
+              variant="primary"
+              label="Import seed catalog"
+              pendingLabel="Importing…"
+            />
           </>
         ) : (
           <>
@@ -37,13 +40,12 @@ export function CatalogMaintenance({ catalogEmpty }: { catalogEmpty: boolean }) 
               ships new exercises or corrections. Score, name and cue edits you made on built-ins are discarded;
               custom exercises, exercise names and existing equipment options are untouched.
             </p>
-            <form action={resyncSeedCatalogScores}>
-              <MaintenanceSubmit
-                label="Re-sync built-ins"
-                pendingLabel="Re-syncing…"
-                confirmText={`Add missing built-in exercises and equipment options, and overwrite muscle scores, alternative names and coaching cues for all ${count} built-in exercises with the app's current versions? Edits you made to those will be lost.`}
-              />
-            </form>
+            <MaintenanceForm
+              action={resyncSeedCatalogScores}
+              label="Re-sync built-ins"
+              pendingLabel="Re-syncing…"
+              confirmText={`Add missing built-in exercises and equipment options, and overwrite muscle scores, alternative names and coaching cues for all ${count} built-in exercises with the app's current versions? Edits you made to those will be lost.`}
+            />
           </>
         )}
       </div>

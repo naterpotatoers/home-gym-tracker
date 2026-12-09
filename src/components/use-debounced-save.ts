@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { unwrap } from "@/lib/action-result";
 import { errorMessage } from "@/lib/format";
 
 /**
@@ -8,11 +9,12 @@ import { errorMessage } from "@/lib/format";
  * skipping the initial render. Returns the shared saving/saved/error state
  * the header status lines render, plus `flush` (save now, e.g. before a
  * duplicate reads the DB) and `cancel` (stop saving for good, e.g. before a
- * delete — a late save must not race it).
+ * delete — a late save must not race it). `save` returns the server action's
+ * result; a returned failure (action-result.ts) is shown like a thrown one.
  */
 export function useDebouncedSave(
   deps: readonly unknown[],
-  save: () => Promise<void>,
+  save: () => Promise<unknown>,
   delayMs = 1000,
 ) {
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
@@ -46,7 +48,7 @@ export function useDebouncedSave(
   async function runSave() {
     const gen = editGen.current;
     try {
-      await saveRef.current();
+      await unwrap(saveRef.current());
       savedGen.current = Math.max(savedGen.current, gen);
       setError(null);
       // A newer edit may still be debouncing — then keep showing "saving".

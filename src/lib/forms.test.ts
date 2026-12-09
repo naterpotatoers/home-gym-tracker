@@ -74,6 +74,14 @@ describe("parseRunForm", () => {
       expect(parseRunForm(form({ ...ok, ...bad }))).toHaveProperty("error");
     }
   });
+  // Above zero as typed, 0.00 as stored — the table's `> 0` check refused it.
+  it("rejects a distance that rounds to nothing, and a day that isn't on the calendar", () => {
+    expect(parseRunForm(form({ ...ok, miles: "0.004" }))).toEqual({
+      error: "Distance must be between 0.01 and 200 miles.",
+    });
+    expect(parseRunForm(form({ ...ok, miles: "0.005" }))).toMatchObject({ distanceMiles: 0.01 });
+    expect(parseRunForm(form({ ...ok, date: "2026-02-31" }))).toEqual({ error: "Pick a valid date." });
+  });
 });
 
 describe("parseBikeWarmup", () => {
@@ -145,6 +153,9 @@ describe("parseWalkForm", () => {
     expect(parseWalkForm(form({ date: "today" }))).toEqual({ error: "Pick a valid date." });
     expect(parseWalkForm(form({ miles: "0" }))).toHaveProperty("error");
     expect(parseWalkForm(form({ miles: "51" }))).toHaveProperty("error");
+    expect(parseWalkForm(form({ miles: "0.004" }))).toHaveProperty("error"); // stored as 0.00
+    expect(parseWalkForm(form({ miles: "0.01" }))).toMatchObject({ distanceMiles: 0.01 });
+    expect(parseWalkForm(form({ date: "2026-11-31" }))).toEqual({ error: "Pick a valid date." });
     expect(parseWalkForm(form({ felt: "amazing" }))).toEqual({ error: "Pick how it felt." });
   });
 });

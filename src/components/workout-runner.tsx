@@ -19,6 +19,7 @@ import type { VariantSessionSummary } from "@/lib/progress";
 import type { StallHint } from "@/lib/progression";
 import type { Variant } from "@/lib/queries";
 import type { RoutineExercise, Session, SetLog } from "@/lib/types";
+import { unwrap } from "@/lib/action-result";
 import { errorMessage } from "@/lib/format";
 import { completedCount } from "@/lib/session-labels";
 import { useSessionActions } from "@/components/use-session-actions";
@@ -107,10 +108,12 @@ export function WorkoutRunner({
     editor.setError(null);
     try {
       await editor.flush();
-      await finishSession(session.id, {
-        durationMinutes: durationMinutes ? Math.round(durationMinutes) : null,
-        ...payload,
-      });
+      await unwrap(
+        finishSession(session.id, {
+          durationMinutes: durationMinutes ? Math.round(durationMinutes) : null,
+          ...payload,
+        }),
+      );
     } catch (e) {
       // finishSession redirects on success: clear the stored clock start only
       // then (a failed finish keeps the elapsed time), and let the redirect
@@ -124,7 +127,7 @@ export function WorkoutRunner({
   async function handleDiscard() {
     if (!confirm("Discard this session? All logged sets are deleted.")) return;
     try {
-      await discardSession(session.id);
+      await unwrap(discardSession(session.id));
     } catch (e) {
       // Forget unsaved work only once the discard succeeded (its redirect
       // signal) — a failed discard keeps the session fully protected.
@@ -182,6 +185,7 @@ export function WorkoutRunner({
               durationSlot={
                 <label className="flex items-center gap-1 text-sm">
                   <NumberInput
+                    integer
                     value={durationMinutes}
                     min={0}
                     onChange={setDurationOverride}

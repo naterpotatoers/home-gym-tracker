@@ -217,9 +217,20 @@ export function e1rm(data: GymData, set: SetLog): number | null {
   if (!isStrengthPattern(data.exerciseById.get(set.exerciseId)?.pattern)) return null;
   const load = setLoad(data, set);
   if (load.precision === "ordinal") return null;
-  if (load.lbs === null || set.reps === null || set.reps <= 0) return null;
+  // No load, or none entered (a dumbbell set left at 0 lb): nothing to
+  // extrapolate. An e1RM of 0 would make the next real set a "PR (prev 0 lb)".
+  if (load.lbs === null || load.lbs <= 0 || set.reps === null || set.reps <= 0) return null;
   if (set.isWarmup) return null;
   return load.lbs * epleyFactor(set.reps);
+}
+
+/** e1RM must rise this much to count as progress (rounding noise below). */
+export const MIN_E1RM_GAIN = 0.01;
+
+/** Whether e1RM `best` is a real improvement on `prior` — the one bar for
+ *  the stall check and the recap's PR badge. */
+export function beatsE1rm(best: number, prior: number): boolean {
+  return best >= prior * (1 + MIN_E1RM_GAIN);
 }
 
 /** Epley inverted: the weight that lands `reps` at this e1RM. Total pounds per

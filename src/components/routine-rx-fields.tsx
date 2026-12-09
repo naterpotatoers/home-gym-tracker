@@ -49,7 +49,7 @@ export function ConditioningRxFields({
     <>
       <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
         <Captioned label="Pieces">
-          <StepperInput size="sm" value={row.sets} min={1} max={10} onChange={(v) => onPatch({ sets: v ?? 1 })} label="pieces" className="w-12" />
+          <StepperInput integer size="sm" value={row.sets} min={1} max={10} onChange={(v) => onPatch({ sets: v ?? 1 })} label="pieces" className="w-12" />
         </Captioned>
         <PiecePicker
           scheme={target.intervalScheme}
@@ -61,15 +61,15 @@ export function ConditioningRxFields({
           Field={Captioned}
         />
         <Captioned label="Rest between (s)">
-          <StepperInput size="sm" value={row.restSeconds} min={0} step={15} onChange={(v) => onPatch({ restSeconds: v ?? 0 })} label="rest" className="w-14" />
+          <StepperInput integer size="sm" value={row.restSeconds} min={0} step={15} onChange={(v) => onPatch({ restSeconds: v ?? 0 })} label="rest" className="w-14" />
         </Captioned>
       </div>
       <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
         <Captioned label={interval ? "Target watts (work bouts)" : "Target avg watts"}>
-          <StepperInput size="sm" value={target.targetWatts} min={0} max={2000} step={5} onChange={(v) => patchTarget({ targetWatts: v || null })} label="target watts" className="w-16" />
+          <StepperInput integer size="sm" value={target.targetWatts} min={0} max={2000} step={5} onChange={(v) => patchTarget({ targetWatts: v || null })} label="target watts" className="w-16" />
         </Captioned>
         <Captioned label={interval ? "Target RPM (work bouts)" : "Target RPM"}>
-          <StepperInput size="sm" value={target.targetRpm} min={0} max={250} onChange={(v) => patchTarget({ targetRpm: v || null })} label="target RPM" className="w-14" />
+          <StepperInput integer size="sm" value={target.targetRpm} min={0} max={250} onChange={(v) => patchTarget({ targetRpm: v || null })} label="target RPM" className="w-14" />
         </Captioned>
       </div>
       <p className="text-xs text-muted">
@@ -138,7 +138,7 @@ function RepTargets({
       </span>
       {showRange ? (
         <div className="flex items-center gap-1">
-          <StepperInput
+          <StepperInput integer
             size="sm"
             value={row.repMin}
             min={1}
@@ -148,10 +148,11 @@ function RepTargets({
                 repMax: v !== null && row.repMax !== null && v > row.repMax ? v : row.repMax,
               })
             }
+            label="minimum reps"
             className="w-12"
           />
           <span className="text-muted">–</span>
-          <StepperInput
+          <StepperInput integer
             size="sm"
             value={row.repMax}
             min={1}
@@ -161,11 +162,12 @@ function RepTargets({
                 repMin: v !== null && row.repMin !== null && v < row.repMin ? v : row.repMin,
               })
             }
+            label="maximum reps"
             className="w-12"
           />
         </div>
       ) : (
-        <StepperInput
+        <StepperInput integer
           size="sm"
           value={row.repMax ?? row.repMin}
           min={1}
@@ -199,23 +201,23 @@ export function StrengthRxFields({
       {/* Prescription: sets · reps (or seconds) · rest */}
       <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
         <Captioned label="Sets">
-          <StepperInput size="sm" value={row.sets} min={1} onChange={(v) => onPatch({ sets: v ?? 1 })} label="sets" className="w-12" />
+          <StepperInput integer size="sm" value={row.sets} min={1} onChange={(v) => onPatch({ sets: v ?? 1 })} label="sets" className="w-12" />
         </Captioned>
         {timed ? (
           <Captioned label="Seconds">
-            <StepperInput size="sm" value={row.durationSeconds} min={5} step={5} onChange={(v) => onPatch({ durationSeconds: v })} label="seconds" className="w-14" />
+            <StepperInput integer size="sm" value={row.durationSeconds} min={5} step={5} onChange={(v) => onPatch({ durationSeconds: v })} label="seconds" className="w-14" />
           </Captioned>
         ) : (
           <RepTargets row={row} onPatch={onPatch} />
         )}
         <Captioned label="Rest (s)">
-          <StepperInput size="sm" value={row.restSeconds} min={0} step={15} onChange={(v) => onPatch({ restSeconds: v ?? 0 })} label="rest" className="w-14" />
+          <StepperInput integer size="sm" value={row.restSeconds} min={0} step={15} onChange={(v) => onPatch({ restSeconds: v ?? 0 })} label="rest" className="w-14" />
         </Captioned>
       </div>
       {/* Trim: RIR · superset · mode · band role */}
       <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
         <Captioned label="Target RIR">
-          <StepperInput size="sm" value={row.targetRir} min={0} max={5} onChange={(v) => onPatch({ targetRir: v })} label="target RIR" className="w-12" />
+          <StepperInput integer size="sm" value={row.targetRir} min={0} max={5} onChange={(v) => onPatch({ targetRir: v })} label="target RIR" className="w-12" />
         </Captioned>
         <Captioned label="Superset">
           {/* Adjacent exercises sharing a label run interleaved

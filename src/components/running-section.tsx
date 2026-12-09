@@ -199,7 +199,9 @@ export function LogRunForm({
         <Input name="miles" inputMode="decimal" placeholder="5.0" required />
       </Field>
       <Field label="Time">
-        <Input name="time" inputMode="numeric" placeholder="46:40" required />
+        {/* No inputMode: iOS's digit pad ("numeric") has no ":" key, and
+            the time is typed as 46:40. */}
+        <Input name="time" placeholder="46:40" required />
       </Field>
       <Field label="Type">
         <Select name="kind" defaultValue="easy">

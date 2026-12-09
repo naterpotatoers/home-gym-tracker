@@ -167,6 +167,11 @@ export class SessionView {
     });
   }
 
+  /** A failure message shown in this session (announced as an alert). */
+  alert(text: RegExp) {
+    return this.root.getByRole("alert").filter({ hasText: text });
+  }
+
   /** Log the current set `times` times, moving with the cursor. */
   async logCurrent(times = 1) {
     for (let i = 0; i < times; i++) await this.current.log();

@@ -274,20 +274,35 @@ export type RunSyncPlan = {
   known: { id: string; run: Omit<Run, "id"> }[];
   /** Already logged from another source (or by hand) — skipped. */
   duplicates: number;
+  /** No distance or no time (a watch started and stopped, a GPS-less
+   *  treadmill entry that rounds to 0.00 mi) — not a run, skipped. */
+  unusable: number;
 };
 
+/** A run the table can hold: it requires a positive distance and time. One
+ *  row that isn't fails the whole batched insert — and since the sync window
+ *  starts from the newest imported run, that same batch would then fail on
+ *  every sync afterwards. */
+function isLoggableRun(run: Pick<Run, "distanceMiles" | "durationSeconds">): boolean {
+  return run.distanceMiles > 0 && Number.isInteger(run.durationSeconds) && run.durationSeconds > 0;
+}
+
 /**
- * Split a sync batch: rows already imported (by external id) refresh; rows
- * matching a run from any OTHER source are skipped so one run never counts
- * twice; the rest are new.
+ * Split a sync batch: rows with no distance or time are dropped; rows already
+ * imported (by external id) refresh; rows matching a run from any OTHER
+ * source are skipped so one run never counts twice; the rest are new.
  */
 export function planRunSync(
   incoming: readonly Omit<Run, "id">[],
   idByExternal: ReadonlyMap<string, string>,
   others: readonly Pick<Run, "date" | "distanceMiles" | "durationSeconds" | "source">[],
 ): RunSyncPlan {
-  const plan: RunSyncPlan = { fresh: [], known: [], duplicates: 0 };
+  const plan: RunSyncPlan = { fresh: [], known: [], duplicates: 0, unusable: 0 };
   for (const run of incoming) {
+    if (!isLoggableRun(run)) {
+      plan.unusable++;
+      continue;
+    }
     const id = run.externalId ? idByExternal.get(run.externalId) : undefined;
     if (id) plan.known.push({ id, run });
     else if (others.some((o) => o.source !== run.source && isSameRun(o, run))) plan.duplicates++;
@@ -302,7 +317,7 @@ export function runFromActivity(a: StravaActivity, clientId: ClientId): Omit<Run
     clientId,
     date: a.start_date_local.slice(0, 10),
     distanceMiles: Math.round((a.distance / METERS_PER_MILE) * 100) / 100,
-    durationSeconds: a.moving_time,
+    durationSeconds: Math.round(a.moving_time),
     kind: kindFromStrava(a.workout_type),
     avgHeartRate: a.average_heartrate ? Math.round(a.average_heartrate) : null,
     elevationGainFt: Math.round(a.total_elevation_gain * 3.28084),

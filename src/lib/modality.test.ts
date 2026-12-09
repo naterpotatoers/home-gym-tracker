@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seedSnapshot } from "./data/seed-snapshot";
-import { bestE1rm, e1rm, latestBodyweight, setLoad } from "./modality";
+import { beatsE1rm, bestE1rm, e1rm, latestBodyweight, setLoad } from "./modality";
 
 const data = seedSnapshot();
 
@@ -71,6 +71,18 @@ describe("e1rm", () => {
     if (warmup) expect(e1rm(data, warmup)).toBeNull();
     const hip = firstSet((s) => s.bandId?.startsWith("hip_band") ?? false);
     expect(e1rm(data, hip)).toBeNull();
+  });
+
+  it("is null at 0 lb — a load nobody entered is not a max of zero", () => {
+    const set = firstSet((s) => s.modalityId === "dumbbell" && s.reps !== null && s.reps > 0 && !s.isWarmup);
+    expect(e1rm(data, { ...set, weightLbs: 0 })).toBeNull();
+    expect(bestE1rm(data, [{ ...set, weightLbs: 0 }])).toBeNull();
+  });
+
+  it("beatsE1rm wants a real gain, not a rounding tie", () => {
+    expect(beatsE1rm(93.34, 93.33)).toBe(false);
+    expect(beatsE1rm(100.9, 100)).toBe(false);
+    expect(beatsE1rm(101, 100)).toBe(true);
   });
 
   it("bestE1rm over an empty list is null", () => {

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { PlusIcon } from "@/components/icons";
@@ -32,6 +33,8 @@ import { Overview } from "./_components/overview";
 import { PersonHeader } from "./_components/person-header";
 import { PersonSwitcher } from "./_components/person-switcher";
 import { ViewTabs } from "./_components/view-tabs";
+
+export const metadata: Metadata = { title: "Clients" };
 
 /**
  * The Clients hub: everyone who trains here, one selected at a time. A person

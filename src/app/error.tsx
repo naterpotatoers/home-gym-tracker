@@ -1,6 +1,11 @@
 "use client";
+import { ErrorDetail } from "@/components/error-detail";
 import { Button, PageShell } from "@/components/ui";
 
+/** A page failed to render (its data didn't load, or a component threw). The
+ *  nav stays: this sits inside the root layout. Failures of a tap — a save,
+ *  a delete — never come here; actions return those to the control that was
+ *  tapped (src/lib/action-result.ts). */
 export default function Error({
   error,
   unstable_retry,
@@ -11,13 +16,7 @@ export default function Error({
   return (
     <PageShell>
       <h1 className="text-2xl font-bold tracking-tight">Something broke</h1>
-      <p className="mt-3 text-sm text-muted">
-        {error.message || "An unexpected error occurred."}
-      </p>
-      <p className="mt-1 text-xs text-muted">
-        If this mentions a missing table, the database schema hasn&apos;t been
-        applied — run supabase/schema.sql in the Supabase SQL editor.
-      </p>
+      <ErrorDetail error={error} />
       <Button onClick={() => unstable_retry()} className="mt-5">
         Retry
       </Button>

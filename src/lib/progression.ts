@@ -1,6 +1,6 @@
 import { isStrengthPattern } from "./exercise-catalog";
 import type { GymData } from "./gym-data";
-import { fieldLoad, type VariantRef } from "./modality";
+import { beatsE1rm, fieldLoad, type VariantRef } from "./modality";
 import { utcDay } from "./periods";
 import { exerciseHistory } from "./progress";
 import type { ClientId, SetLog } from "./types";
@@ -19,9 +19,6 @@ export const MAX_GAP_DAYS = 14;
 export const STALL_DAYS = 21;
 /** …across at least this many sessions after it. */
 export const STALL_EXPOSURES = 2;
-/** e1RM must rise this much to count as progress (rounding noise below). */
-export const MIN_E1RM_GAIN = 0.01;
-
 /** One completed session of a variant, reduced to what progress compares. */
 export type Exposure = {
   sessionId: string;
@@ -81,9 +78,7 @@ export function variantExposures(
  *  reps; more reps at the same or heavier load; or, at the same top load,
  *  more total reps across the sets (10/9/8 → 10/10/9 is progress). */
 export function improves(cur: Exposure, prior: Exposure): boolean {
-  if (cur.e1rm !== null && prior.e1rm !== null && cur.e1rm >= prior.e1rm * (1 + MIN_E1RM_GAIN)) {
-    return true;
-  }
+  if (cur.e1rm !== null && prior.e1rm !== null && beatsE1rm(cur.e1rm, prior.e1rm)) return true;
   const curBest = Math.max(...cur.topReps);
   const priorBest = Math.max(...prior.topReps);
   if (cur.top > prior.top && curBest >= priorBest) return true;

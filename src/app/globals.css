@@ -177,6 +177,16 @@ body {
   font-family: var(--font-sans);
 }
 
+/* How far the phone tab bar reaches up from the bottom of the screen: its
+ * row (about 60px — keep it under 4rem) plus the home-indicator inset it
+ * pads itself with (nav.tsx; the viewport is `viewport-fit: cover`). Anything
+ * pinned to the bottom below md sits on this — `bottom-[var(--above-tab-bar)]`
+ * — and never on a bare bottom-16/bottom-20, which is under the bar on a
+ * phone with a home indicator. */
+:root {
+  --above-tab-bar: calc(4rem + env(safe-area-inset-bottom, 0px));
+}
+
 /* Select chevron: the native arrow sits wherever the OS puts it (flush to
  * the edge on iOS/macOS), so selects draw their own at a fixed inset that
  * the padding in ui.tsx's Select clears. Stroke = the --muted token. */

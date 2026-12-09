@@ -1,7 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { formSafely } from "../action-result";
 import { loadGymData } from "../db/snapshot";
+import type { FormResult } from "../form-result";
 import { localTodayIso } from "../periods";
 import { plannedSessionFromRoutine } from "../planning";
 import { type Plan, parsePlanValue } from "../launcher";
@@ -68,17 +70,22 @@ async function startGroupSessions(
  * `plan_<clientId>` selects holding a planValue (src/lib/launcher.ts), and
  * the shared `bike_warmup` checkbox (lifting starts open on the bike).
  */
-export async function startGroupFromForm(formData: FormData): Promise<void> {
-  const entries: GroupEntry[] = [];
-  for (const key of formData.keys()) {
-    if (!key.startsWith("include_")) continue;
-    const clientId = key.slice("include_".length);
-    await assertClientId(clientId);
-    const value = formText(formData, `plan_${clientId}`);
-    if (!value) continue;
-    const plan = parsePlanValue(value);
-    if (!plan) throw new Error(`bad plan ${value}`);
-    entries.push({ clientId, plan });
-  }
-  await startGroupSessions(entries, { bikeWarmup: parseBikeWarmup(formData) });
+export async function startGroupFromForm(formData: FormData): Promise<FormResult> {
+  // A failed Start comes back as the launcher's inline message
+  // (action-result.ts) — a thrown one never reaches a production browser.
+  return formSafely(async () => {
+    const entries: GroupEntry[] = [];
+    for (const key of formData.keys()) {
+      if (!key.startsWith("include_")) continue;
+      const clientId = key.slice("include_".length);
+      await assertClientId(clientId);
+      const value = formText(formData, `plan_${clientId}`);
+      if (!value) continue;
+      const plan = parsePlanValue(value);
+      if (!plan) throw new Error(`bad plan ${value}`);
+      entries.push({ clientId, plan });
+    }
+    await startGroupSessions(entries, { bikeWarmup: parseBikeWarmup(formData) });
+    return null; // unreachable: startGroupSessions always redirects
+  });
 }

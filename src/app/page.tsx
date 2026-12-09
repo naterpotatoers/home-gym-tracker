@@ -1,11 +1,16 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { PlayIcon } from "@/components/icons";
 import { Chip, FOCUS_RING, PageShell } from "@/components/ui";
 import { WorkoutLauncher } from "@/components/workout-launcher";
 import { launcherRows } from "@/lib/launcher";
 import { loadGymData } from "@/lib/db/snapshot";
-import { localDayLabel, localTodayIso, todayDow } from "@/lib/periods";
+import { isoDow, localDayLabel, localTodayIso } from "@/lib/periods";
 import { openBoardGroups } from "@/lib/queries";
+
+// `absolute`: a layout's title template doesn't reach the page of its own
+// segment, and Home shares the root layout's.
+export const metadata: Metadata = { title: { absolute: "Today · Nates Gym" } };
 
 /**
  * Home IS the workout launcher: tap who's training, confirm each person's
@@ -14,8 +19,10 @@ import { openBoardGroups } from "@/lib/queries";
  */
 export default async function Home() {
   const data = await loadGymData();
-  const dow = todayDow();
+  // One clock read: the weekday comes from the same day string, so the two
+  // can't land on either side of midnight.
   const today = localTodayIso();
+  const dow = isoDow(today);
   const boardGroups = openBoardGroups(data);
   const rows = launcherRows(data, today, dow);
 

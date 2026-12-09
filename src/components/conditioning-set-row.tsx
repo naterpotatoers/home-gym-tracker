@@ -161,6 +161,7 @@ export function ConditioningSetRow({
         <span className="ml-auto">
           <Labeled label={interval ? "target W · work bouts" : "target avg W"}>
             <StepperInput
+              integer
               size={size}
               step={5}
               value={log.targetWatts}
@@ -194,6 +195,7 @@ export function ConditioningSetRow({
           <label className="flex flex-col gap-1">
             <span className="text-xs font-semibold uppercase tracking-wide text-muted">avg watts</span>
             <NumberInput
+              integer
               value={log.avgWatts}
               onChange={(v) => editLog({ avgWatts: whole(v) })}
               min={0}
@@ -246,6 +248,7 @@ export function ConditioningSetRow({
             </div>
             <Labeled label={interval ? "target rpm · work bouts" : "target rpm"} align="start">
               <StepperInput
+                integer
                 size={size}
                 value={log.targetRpm}
                 onChange={(v) => editLog({ targetRpm: v || null })}
@@ -330,7 +333,8 @@ function Readout({
 }) {
   return (
     <label className="flex min-w-0 flex-col">
-      <NumberInput value={value} onChange={onChange} min={0} step={step} size={size} className="w-full" />
+      {/* Whole numbers unless the caller asks for a finer step (distance). */}
+      <NumberInput value={value} onChange={onChange} min={0} step={step} integer={Number.isInteger(step)} size={size} className="w-full" />
       <span className="mt-1 text-center text-xs leading-none text-muted">{caption}</span>
     </label>
   );

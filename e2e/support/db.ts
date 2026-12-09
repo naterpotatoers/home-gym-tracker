@@ -87,6 +87,33 @@ export async function e2eRoutineIds(): Promise<string[]> {
   return (rows as { id: string }[]).map((r) => r.id);
 }
 
+/** Mark a planned session completed behind the app's back — what another
+ *  device finishing it looks like to a runner that is still open. Matches an
+ *  e2e person's session only. */
+export async function completeSessionElsewhere(sessionId: string) {
+  const rows = check(
+    await db()
+      .from("sessions")
+      .update({ status: "completed" })
+      .eq("id", sessionId)
+      .like("client_id", "e2e\\_%")
+      .select("id"),
+    "complete session",
+  ) as { id: string }[];
+  if (rows.length !== 1) throw new Error(`complete session: ${sessionId} is not an e2e session`);
+}
+
+/** Delete a session behind the app's back — it was discarded on another
+ *  device while this one still offers to resume it. Matches an e2e person's
+ *  session only. */
+export async function discardSessionElsewhere(sessionId: string) {
+  const rows = check(
+    await db().from("sessions").delete().eq("id", sessionId).like("client_id", "e2e\\_%").select("id"),
+    "discard session",
+  ) as { id: string }[];
+  if (rows.length !== 1) throw new Error(`discard session: ${sessionId} is not an e2e session`);
+}
+
 // ---- Persistence checks (read-only) ----
 
 export type SessionRow = { id: string; status: string; rpe: number | null; routine_id: string | null };

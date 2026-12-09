@@ -22,14 +22,36 @@ export const BP_CATEGORY_LABELS: Record<BpCategory, string> = {
   normal: "normal",
 };
 
-/** The legend, highest first — each rule in the words the form uses. */
-export const BP_CATEGORY_RULES: readonly { category: BpCategory; rule: string }[] = [
-  { category: "very_high", rule: "top over 180, or bottom over 120" },
-  { category: "stage2", rule: "top 140 or more, or bottom 90 or more" },
-  { category: "stage1", rule: "top 130–139, or bottom 80–89" },
-  { category: "elevated", rule: "top 120–129 with bottom under 80" },
-  { category: "normal", rule: "top under 120 with bottom under 80" },
-  { category: "low", rule: "top under 90, or bottom under 60" },
+/**
+ * The legend, in the order a reading is checked: read down, and the first
+ * line that fits is the word shown (the screen says so). Each rule is its
+ * words and, beside them, the same thing as a test — `bpCategory` below is
+ * the code's own answer, and blood-pressure.test.ts holds the two together
+ * for every reading, so the legend can't describe a different chart.
+ */
+export const BP_CATEGORY_RULES: readonly {
+  category: BpCategory;
+  rule: string;
+  fits: (systolic: number, diastolic: number) => boolean;
+}[] = [
+  { category: "very_high", rule: "top over 180, or bottom over 120", fits: (s, d) => s > 180 || d > 120 },
+  { category: "stage2", rule: "top 140 or more, or bottom 90 or more", fits: (s, d) => s >= 140 || d >= 90 },
+  {
+    category: "stage1",
+    rule: "top 130–139, or bottom 80–89",
+    fits: (s, d) => (s >= 130 && s <= 139) || (d >= 80 && d <= 89),
+  },
+  {
+    category: "elevated",
+    rule: "top 120–129 with bottom under 80",
+    fits: (s, d) => s >= 120 && s <= 129 && d < 80,
+  },
+  { category: "low", rule: "top under 90, or bottom under 60", fits: (s, d) => s < 90 || d < 60 },
+  {
+    category: "normal",
+    rule: "top 90–119 with bottom 60–79",
+    fits: (s, d) => s >= 90 && s <= 119 && d >= 60 && d <= 79,
+  },
 ];
 
 /** A reading's category. The two numbers can disagree (128/92): the higher

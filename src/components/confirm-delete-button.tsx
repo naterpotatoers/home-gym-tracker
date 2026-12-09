@@ -16,7 +16,8 @@ export function ConfirmDeleteButton({
   className = "ml-auto",
   label,
 }: {
-  action: () => Promise<void>;
+  /** A bound server action; its returned failure shows inline (runAction). */
+  action: () => Promise<unknown>;
   confirmText: string;
   ariaLabel: string;
   title?: string;

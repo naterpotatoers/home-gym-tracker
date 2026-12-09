@@ -5,14 +5,15 @@ import { plannedSessionId } from "./support/db";
 
 /**
  * GET /api/v1/mirror — what the wall mirror polls. Needs GYM_API_TOKEN in the
- * server's environment and here (.env.local supplies both locally); CI has no
- * such secret, so the spec skips itself there rather than fail.
+ * server's environment and here: .env.local supplies both locally, and CI's
+ * e2e job sets a throwaway one for the app it starts. Without one the spec
+ * skips itself rather than fail.
  */
 const token = process.env.GYM_API_TOKEN;
 
 // At file level, so the `world` fixture never writes its rows to the live
 // database for a test that is going to skip.
-// eslint-disable-next-line playwright/no-skipped-test -- skipped only where the secret is absent (CI)
+// eslint-disable-next-line playwright/no-skipped-test -- skipped only where no token is set
 test.skip(!token, "GYM_API_TOKEN is not set");
 
 async function board(request: APIRequestContext, query = ""): Promise<MirrorBoard> {

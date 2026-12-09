@@ -15,6 +15,7 @@ import {
 } from "@/components/ui";
 import { createFood, deleteFoodLog, logFood } from "@/lib/actions/nutrition";
 import { foodCategories, foodCategoryById } from "@/lib/data/food-categories";
+import { unwrap } from "@/lib/action-result";
 import { errorMessage } from "@/lib/format";
 import { nameKey } from "@/lib/names";
 import {
@@ -84,21 +85,23 @@ export function NutritionLog({
 
   const log = (food: Food, fraction: number) =>
     act(async () => {
-      await logFood(clientId, food.id, date, fraction);
+      await unwrap(logFood(clientId, food.id, date, fraction));
       setSelected(null);
       setSearch("");
     }, "Logging failed.");
 
   const create = () =>
     act(async () => {
-      const food = await createFood({
-        name: search,
-        category,
-        plateKcal: kcal,
-        plateProteinG: proteinG,
-        plateCarbsG: carbsG,
-        plateFatG: fatG,
-      });
+      const food = await unwrap(
+        createFood({
+          name: search,
+          category,
+          plateKcal: kcal,
+          plateProteinG: proteinG,
+          plateCarbsG: carbsG,
+          plateFatG: fatG,
+        }),
+      );
       setCreating(false);
       setKcal(null);
       setProteinG(null);

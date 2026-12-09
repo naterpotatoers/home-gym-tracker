@@ -58,6 +58,37 @@ describe("bpCategory", () => {
     const categories = Object.keys(BP_CATEGORY_LABELS).sort();
     expect(BP_CATEGORY_RULES.map((r) => r.category).sort()).toEqual(categories);
   });
+
+  // The legend is read top-down ("the first line that fits"). For every
+  // reading a cuff could show, that reading of the legend must give the
+  // word the code gives — it used to list normal above low and call 85/55
+  // "normal" where the code says "low".
+  it("the legend, read from the top, says what the code says — for every reading", () => {
+    for (let systolic = 50; systolic <= 230; systolic++) {
+      for (let diastolic = 30; diastolic <= 140; diastolic++) {
+        const first = BP_CATEGORY_RULES.find((r) => r.fits(systolic, diastolic));
+        expect(first?.category, `${systolic}/${diastolic}`).toBe(bpCategory(systolic, diastolic));
+      }
+    }
+  });
+
+  it("the legend runs highest first, with normal last", () => {
+    expect(BP_CATEGORY_RULES.map((r) => r.category)).toEqual([
+      "very_high",
+      "stage2",
+      "stage1",
+      "elevated",
+      "low",
+      "normal",
+    ]);
+  });
+
+  it("the normal line fits only normal readings", () => {
+    const normal = BP_CATEGORY_RULES.find((r) => r.category === "normal")!;
+    expect(normal.fits(85, 55)).toBe(false); // low
+    expect(normal.fits(118, 76)).toBe(true);
+    expect(normal.rule).toBe("top 90–119 with bottom 60–79");
+  });
 });
 
 const data = buildGymData({

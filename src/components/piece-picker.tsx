@@ -5,6 +5,7 @@ import { Select, StepperInput } from "@/components/ui";
 import {
   CONSOLE_PRESETS,
   DEFAULT_STEADY_SECONDS,
+  fitScheme,
   formatIntervalScheme,
   parseIntervalScheme,
   schemeSeconds,
@@ -71,15 +72,18 @@ export function PiecePicker({
     }
   }
 
-  /** Clamped to what the scheme text (and the DB check) can hold. */
+  /** Clamped to what the scheme text (and the DB check) can hold, and to a
+   *  piece short enough to save (fitScheme trims the rounds). */
   function setCustom(changes: Partial<IntervalScheme>) {
     const next = { ...(parsed ?? CUSTOM_START), ...changes };
     onChange({
-      intervalScheme: formatIntervalScheme({
-        rounds: whole(next.rounds, 1, 99),
-        workSeconds: whole(next.workSeconds, 1, 999),
-        restSeconds: whole(next.restSeconds, 0, 999),
-      }),
+      intervalScheme: formatIntervalScheme(
+        fitScheme({
+          rounds: whole(next.rounds, 1, 99),
+          workSeconds: whole(next.workSeconds, 1, 999),
+          restSeconds: whole(next.restSeconds, 0, 999),
+        }),
+      ),
       steadySeconds: null,
     });
   }
@@ -105,19 +109,19 @@ export function PiecePicker({
       {custom && parsed && (
         <>
           <Field label="Rounds">
-            <StepperInput size={size} value={parsed.rounds} min={1} max={99} onChange={(v) => v && setCustom({ rounds: v })} label="rounds" className="w-12" />
+            <StepperInput integer size={size} value={parsed.rounds} min={1} max={99} onChange={(v) => v && setCustom({ rounds: v })} label="rounds" className="w-12" />
           </Field>
           <Field label="Work s">
-            <StepperInput size={size} value={parsed.workSeconds} min={5} max={995} step={5} onChange={(v) => v && setCustom({ workSeconds: v })} label="work seconds" className="w-14" />
+            <StepperInput integer size={size} value={parsed.workSeconds} min={5} max={995} step={5} onChange={(v) => v && setCustom({ workSeconds: v })} label="work seconds" className="w-14" />
           </Field>
           <Field label="Rest s">
-            <StepperInput size={size} value={parsed.restSeconds} min={0} max={995} step={5} onChange={(v) => v !== null && setCustom({ restSeconds: v })} label="rest seconds" className="w-14" />
+            <StepperInput integer size={size} value={parsed.restSeconds} min={0} max={995} step={5} onChange={(v) => v !== null && setCustom({ restSeconds: v })} label="rest seconds" className="w-14" />
           </Field>
         </>
       )}
       {scheme === null && (
         <Field label="Minutes">
-          <StepperInput
+          <StepperInput integer
             size={size}
             value={steadySeconds === null ? null : Math.round(steadySeconds / 60)}
             onChange={(v) => onChange({ intervalScheme: null, steadySeconds: v ? v * 60 : null })}

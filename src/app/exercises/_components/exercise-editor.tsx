@@ -16,6 +16,7 @@ import {
   scoreForRole,
   type ExerciseCatalog,
 } from "@/lib/exercise-catalog";
+import { unwrap } from "@/lib/action-result";
 import { errorMessage } from "@/lib/format";
 import { parseAliases, parseCues } from "@/lib/names";
 import { withoutKey } from "@/lib/row-keys";
@@ -126,7 +127,7 @@ export function ExerciseEditor({
         })),
         modalities: variants.map(withoutKey),
       };
-      await saveExercise(exercise.id, payload);
+      await unwrap(saveExercise(exercise.id, payload));
       setSavedSnapshot(snapshot);
       setSaveState("saved");
     } catch (e) {
@@ -260,7 +261,7 @@ export function ExerciseEditor({
       {/* Save / delete — sticky so Save is always reachable on a long form;
           below md it rides above the fixed bottom tab bar. */}
       {!readOnly && (
-        <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 -mx-4 -mb-4 mt-5 flex flex-wrap items-center gap-2 rounded-b-xl border-t border-border bg-surface px-4 py-3 md:bottom-0">
+        <div className="sticky bottom-[var(--above-tab-bar)] z-30 -mx-4 -mb-4 mt-5 flex flex-wrap items-center gap-2 rounded-b-xl border-t border-border bg-surface px-4 py-3 md:bottom-0">
           <Button
             variant="primary"
             onClick={handleSave}

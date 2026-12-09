@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { useFormStatus } from "react-dom";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { CalendarIcon, CheckIcon, PlayIcon } from "@/components/icons";
-import { Button, Checkbox, ColorDot, FOCUS_RING, Select } from "@/components/ui";
+import { Button, Checkbox, ColorDot, ErrorText, FOCUS_RING, Select } from "@/components/ui";
+import { useFormAction } from "@/components/use-form-action";
+import { unwrap } from "@/lib/action-result";
 import { startGroupFromForm } from "@/lib/actions/group";
 import { restartAssignment, updateAssignmentStatus } from "@/lib/actions/programs";
 import { errorMessage } from "@/lib/format";
@@ -40,6 +41,9 @@ export function WorkoutLauncher({ rows }: { rows: LauncherRow[] }) {
   // Controlled, so the choice survives the box hiding and reappearing as
   // plans change.
   const [bikeWarmup, setBikeWarmup] = useState(true);
+  // A Start that fails (a session to resume is gone, the database didn't
+  // answer) says so beside the button instead of replacing the page.
+  const { error, pending, onSubmit } = useFormAction(startGroupFromForm);
 
   function toggle(clientId: string, on: boolean) {
     setChecked((prev) => {
@@ -55,7 +59,7 @@ export function WorkoutLauncher({ rows }: { rows: LauncherRow[] }) {
   const offerWarmup = warmupApplies(selected, plans);
 
   return (
-    <form action={startGroupFromForm} className="mt-6">
+    <form onSubmit={onSubmit} className="mt-6">
       {/* One row per person — name, plan and Program link on one line at
           sm+ (the plan drops below the name on phones). The left edge wears
           the client's color; the checkbox says who is in (no tinted rows). */}
@@ -132,8 +136,8 @@ export function WorkoutLauncher({ rows }: { rows: LauncherRow[] }) {
 
       {/* Start stays reachable however long the roster gets — pinned above
           the phone tab bar, to the viewport bottom on md+. */}
-      <div className="sticky bottom-16 z-10 -mx-4 mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 bg-background/90 px-4 py-2 backdrop-blur md:bottom-0 sm:-mx-6 sm:px-6">
-        <StartButton label={label} disabled={selected.length === 0} />
+      <div className="sticky bottom-[var(--above-tab-bar)] z-10 -mx-4 mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 bg-background/90 px-4 py-2 backdrop-blur md:bottom-0 sm:-mx-6 sm:px-6">
+        <StartButton label={label} disabled={selected.length === 0} pending={pending} />
         {offerWarmup && (
           <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
             <Checkbox
@@ -144,6 +148,7 @@ export function WorkoutLauncher({ rows }: { rows: LauncherRow[] }) {
             Bike warm-up <span className="text-muted">picks up each person&apos;s last one</span>
           </label>
         )}
+        {error && <ErrorText>{error}</ErrorText>}
       </div>
     </form>
   );
@@ -160,11 +165,11 @@ function ProgramFinished({
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const act = (fn: () => Promise<void>) =>
+  const act = (fn: () => Promise<unknown>) =>
     startTransition(async () => {
       try {
         setError(null);
-        await fn();
+        await unwrap(fn());
       } catch (e) {
         setError(errorMessage(e, "Couldn't update the program."));
       }
@@ -213,8 +218,15 @@ function ProgramFinished({
 
 /** Disabled while the action runs — a slow LAN double-tap would otherwise
  *  create duplicate planned sessions. */
-function StartButton({ label, disabled }: { label: string; disabled: boolean }) {
-  const { pending } = useFormStatus();
+function StartButton({
+  label,
+  disabled,
+  pending,
+}: {
+  label: string;
+  disabled: boolean;
+  pending: boolean;
+}) {
   return (
     <Button type="submit" variant="primary" disabled={disabled || pending} className="w-full sm:w-auto">
       {pending ? "Starting…" : <><PlayIcon size={16} /> {label}</>}

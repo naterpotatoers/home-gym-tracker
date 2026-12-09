@@ -12,8 +12,58 @@ import {
   sessionVolumeLbs,
   suggestedLoad,
 } from "./queries";
+import type { Session, SetLog } from "./types";
 
 const data = seedSnapshot();
+
+/** A completed session and bare working sets, for worlds built on the seed
+ *  catalog with only the history a case needs. */
+function testSession(id: string, clientId: string, date: string): Session {
+  return {
+    id,
+    clientId,
+    date,
+    assignmentId: null,
+    routineId: null,
+    durationMinutes: null,
+    rpe: null,
+    condition: null,
+    status: "completed",
+    notes: "",
+  };
+}
+
+let testSetN = 0;
+function testSet(sessionId: string, over: Partial<SetLog>): SetLog {
+  testSetN += 1;
+  return {
+    id: `sl_q_${testSetN}`,
+    sessionId,
+    exerciseId: "bench_press",
+    modalityId: "barbell",
+    position: testSetN,
+    setNumber: 1,
+    unilateralMode: "bilateral",
+    side: null,
+    reps: 10,
+    weightLbs: 100,
+    addedWeightLbs: null,
+    bandId: null,
+    bandRole: null,
+    durationSeconds: null,
+    distanceFeet: null,
+    rir: null,
+    isWarmup: false,
+    completed: true,
+    notes: "",
+    conditioning: null,
+    ...over,
+  };
+}
+
+function worldOf(sessions: Session[], setLogs: SetLog[]) {
+  return buildGymData({ ...data, sessions, setLogs, weighIns: [] });
+}
 
 describe("weightForReps (Epley inverted)", () => {
   it("round-trips: e1RM of the predicted weight at N reps is the e1RM back", () => {
@@ -118,10 +168,31 @@ describe("priorBestE1rm", () => {
 });
 
 describe("recentVariantKeys", () => {
-  it("returns per-client keys, most recent first, capped", () => {
+  it("returns per-client keys, capped", () => {
     const keys = recentVariantKeys(data, "nate", 5);
     expect(keys.length).toBeLessThanOrEqual(5);
     expect(keys[0]).toMatch(/^[a-z_]+\|[a-z_]+$/);
+  });
+
+  // Two people share the gym: what one did today must not reorder the other's list.
+  it("orders a person's list by when THEY last trained each lift", () => {
+    const [a, b] = data.clients.map((c) => c.id);
+    const world = worldOf(
+      [
+        testSession("s_a_old", a, "2026-10-01"),
+        testSession("s_a_new", a, "2026-11-20"),
+        testSession("s_b_today", b, "2026-12-08"),
+      ],
+      [
+        testSet("s_a_old", { exerciseId: "bench_press" }),
+        testSet("s_a_new", { exerciseId: "squat" }),
+        testSet("s_b_today", { exerciseId: "bench_press" }), // b benched today
+      ],
+    );
+    expect(recentVariantKeys(world, a)).toEqual(["squat|barbell", "bench_press|barbell"]);
+    expect(recentVariantKeys(world, b)).toEqual(["bench_press|barbell"]);
+    // Household-wide (no person): the newest by anyone.
+    expect(recentVariantKeys(world)).toEqual(["bench_press|barbell", "squat|barbell"]);
   });
 
   it("household-wide without a client", () => {
@@ -318,5 +389,35 @@ describe("sessionRecap", () => {
         if (b.pr) expect(b.pr.bestLbs).toBeGreaterThan(b.pr.priorLbs);
       }
     }
+  });
+
+  const client = data.clients[0].id;
+  const prOf = (first: Partial<SetLog>, second: Partial<SetLog>) => {
+    const world = worldOf(
+      [testSession("s_1", client, "2026-11-01"), testSession("s_2", client, "2026-11-08")],
+      [testSet("s_1", first), testSet("s_2", second)],
+    );
+    return sessionRecap(world, "s_2").blocks[0].pr;
+  };
+
+  it("a tie that only differs past the decimal point is not a PR", () => {
+    // 70×10 = 93.33 and 80×5 = 93.33 by Epley — "PR · 93 lb (prev 93 lb)" before.
+    expect(prOf({ weightLbs: 70, reps: 10 }, { weightLbs: 80, reps: 5 })).toBeNull();
+    // Under 1% better is still noise…
+    expect(prOf({ weightLbs: 200, reps: 5 }, { weightLbs: 201, reps: 5 })).toBeNull();
+    // …a real step is a PR.
+    expect(prOf({ weightLbs: 200, reps: 5 }, { weightLbs: 205, reps: 5 })).toMatchObject({
+      bestLbs: expect.closeTo(239.17, 1),
+      priorLbs: expect.closeTo(233.33, 1),
+    });
+  });
+
+  it("a set left at 0 lb is no bar to beat", () => {
+    expect(
+      prOf(
+        { exerciseId: "bench_press", modalityId: "dumbbell", weightLbs: 0 },
+        { exerciseId: "bench_press", modalityId: "dumbbell", weightLbs: 40 },
+      ),
+    ).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { safely, type ActionResult } from "../action-result";
 import { supabase } from "../db/client";
 import { finishToRow, setLogToRow } from "../db/mappers";
 import { loadGymData } from "../db/snapshot";
@@ -17,7 +18,7 @@ import {
   isLocalPath,
   normalizeSetLog,
   setListProblem,
-  setLogProblem,
+  namedSetLogProblem,
 } from "../validate";
 import { assertExerciseIds, isMissingColumn } from "../db/guards";
 import { revalidateAll, runMatched, rpc } from "./_helpers";
@@ -27,14 +28,22 @@ import { revalidateAll, runMatched, rpc } from "./_helpers";
 const SET_ID = /^[a-z0-9_-]+$/i;
 
 function assertSetLog(set: SetLog): void {
-  const problem = setLogProblem(set);
+  const problem = namedSetLogProblem(set);
   if (problem) throw new Error(problem);
 }
+
+// Every action below returns its failure (action-result.ts): a thrown
+// message never reaches a production browser, and the live runner has to
+// show which save failed and why (a migration to run, a value to fix).
 
 /** Single-row edit: the per-set edits (weight, reps, RIR, done, warmup).
  *  An UPDATE, never an upsert — a request that lands after a structural sync
  *  deleted the row must not resurrect it, and the row can't move sessions. */
-export async function updateSetLog(set: SetLog): Promise<void> {
+export async function updateSetLog(set: SetLog): Promise<ActionResult> {
+  return safely(() => saveSetLog(set));
+}
+
+async function saveSetLog(set: SetLog): Promise<void> {
   await assertExerciseIds([set.exerciseId]);
   assertSetLog(set);
   const { id, session_id, ...fields } = setLogToRow(normalizeSetLog(set));
@@ -74,7 +83,11 @@ export async function updateSetLog(set: SetLog): Promise<void> {
 export async function syncSetLogs(
   sessionId: string,
   sets: readonly SetLog[],
-): Promise<void> {
+): Promise<ActionResult> {
+  return safely(() => saveSetList(sessionId, sets));
+}
+
+async function saveSetList(sessionId: string, sets: readonly SetLog[]): Promise<void> {
   await assertExerciseIds(sets.map((set) => set.exerciseId));
   for (const set of sets) {
     if (set.sessionId !== sessionId) throw new Error("set belongs to another session");
@@ -97,10 +110,12 @@ export async function syncSetLogs(
 /** Re-derive a live session's stalls and finisher options from its saved
  *  set list — the runner calls this after a structural sync changed which
  *  variants it trains (set saves don't revalidate). Read-only. */
-export async function getLiveExtras(sessionId: string): Promise<LiveExtras | null> {
-  const data = await loadGymData();
-  const session = data.sessionById.get(sessionId);
-  return session ? liveExtras(data, session) : null;
+export async function getLiveExtras(sessionId: string): Promise<ActionResult<LiveExtras | null>> {
+  return safely(async () => {
+    const data = await loadGymData();
+    const session = data.sessionById.get(sessionId);
+    return session ? liveExtras(data, session) : null;
+  });
 }
 
 /** Prefill for a variant the client is adding or swapping to mid-session.
@@ -111,13 +126,15 @@ export async function getSuggestedLoad(
   exerciseId: ExerciseId,
   modalityId: ModalityId,
   rx?: ConditioningTarget | null,
-): Promise<LoadPrefill | null> {
-  const data = await loadGymData();
-  if (data.exerciseById.get(exerciseId)?.pattern === "conditioning") {
-    const target = conditioningTarget(data, clientId, exerciseId, rx === undefined ? undefined : (rx ?? EMPTY_TARGET));
-    return { weightLbs: null, addedWeightLbs: null, bandId: null, bandRole: null, target };
-  }
-  return suggestedLoad(data, clientId, exerciseId, modalityId);
+): Promise<ActionResult<LoadPrefill | null>> {
+  return safely(async () => {
+    const data = await loadGymData();
+    if (data.exerciseById.get(exerciseId)?.pattern === "conditioning") {
+      const target = conditioningTarget(data, clientId, exerciseId, rx === undefined ? undefined : (rx ?? EMPTY_TARGET));
+      return { weightLbs: null, addedWeightLbs: null, bandId: null, bandRole: null, target };
+    }
+    return suggestedLoad(data, clientId, exerciseId, modalityId);
+  });
 }
 
 
@@ -127,30 +144,34 @@ export async function finishSession(
   sessionId: string,
   payload: FinishPayload,
   redirectTo: string | null = `/workout/session/${sessionId}`,
-): Promise<void> {
-  const problem = finishProblem(payload);
-  if (problem) throw new Error(problem);
-  if (redirectTo !== null && !isLocalPath(redirectTo)) throw new Error(`bad redirect ${redirectTo}`);
-  await runMatched(
-    "finishing session",
-    supabase
-      .from("sessions")
-      .update(finishToRow(payload))
-      .eq("id", sessionId)
-      .select("id"),
-  );
-  revalidateAll();
-  if (redirectTo !== null) redirect(redirectTo);
+): Promise<ActionResult> {
+  return safely(async () => {
+    const problem = finishProblem(payload);
+    if (problem) throw new Error(problem);
+    if (redirectTo !== null && !isLocalPath(redirectTo)) throw new Error(`bad redirect ${redirectTo}`);
+    await runMatched(
+      "finishing session",
+      supabase
+        .from("sessions")
+        .update(finishToRow(payload))
+        .eq("id", sessionId)
+        .select("id"),
+    );
+    revalidateAll();
+    if (redirectTo !== null) redirect(redirectTo);
+  });
 }
 
 /** Delete a planned session that never happened. Cascades its set logs. */
-export async function discardSession(sessionId: string): Promise<void> {
-  // runMatched: discarding a session that already finished (another device
-  // completed it) must say so, not silently do nothing.
-  await runMatched(
-    "discarding session",
-    supabase.from("sessions").delete().eq("id", sessionId).eq("status", "planned").select("id"),
-  );
-  revalidateAll();
-  redirect("/");
+export async function discardSession(sessionId: string): Promise<ActionResult> {
+  return safely(async () => {
+    // runMatched: discarding a session that already finished (another device
+    // completed it) must say so, not silently do nothing.
+    await runMatched(
+      "discarding session",
+      supabase.from("sessions").delete().eq("id", sessionId).eq("status", "planned").select("id"),
+    );
+    revalidateAll();
+    redirect("/");
+  });
 }

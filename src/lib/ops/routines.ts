@@ -1,5 +1,5 @@
 import "server-only";
-import { assertNoRefs, rpc, run } from "../actions/_helpers";
+import { assertNoRefs, rpc, run, runMatched } from "../actions/_helpers";
 import { exerciseModalities as seedVariants, exercises as seedExercises } from "../data/exercises";
 import { supabase } from "../db/client";
 import { assertExerciseIds, assertVariants, isMissingTable } from "../db/guards";
@@ -163,6 +163,11 @@ export async function deleteRoutine(routineId: string): Promise<string> {
     routineId,
     "Routine has logged workouts — those keep pointing at it, so it can't be deleted.",
   );
-  await run("deleting routine", supabase.from("routines").delete().eq("id", routineId));
+  // runMatched: an id that isn't there is "not found" (404 from the API),
+  // not a delete that quietly did nothing.
+  await runMatched(
+    "deleting routine",
+    supabase.from("routines").delete().eq("id", routineId).select("id"),
+  );
   return routineId;
 }

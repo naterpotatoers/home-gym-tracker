@@ -12,8 +12,12 @@ truncate table set_logs, sessions, assignments;
 -- ---------------------------------------------------------------------------
 -- 2. OPTIONAL: also wipe the planning layer (programs + routines).
 --    Skip this if you want to keep the routines/programs you built.
+--    Step 1's tables are named again on purpose: sessions and assignments
+--    reference routines/programs, and Postgres refuses to truncate a table
+--    that another one references unless both are in the same statement —
+--    even when the referencing table is already empty.
 -- ---------------------------------------------------------------------------
--- truncate table program_days, programs, routine_exercises, routines;
+-- truncate table program_days, programs, routine_exercises, routines, set_logs, sessions, assignments;
 
 -- ---------------------------------------------------------------------------
 -- 3. OPTIONAL: also wipe weigh-ins. Bodyweight drives bodyweight-exercise

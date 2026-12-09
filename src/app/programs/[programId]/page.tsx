@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BodyHeatmap } from "@/components/body-heatmap";
@@ -9,7 +10,17 @@ import { coverageByGroup, neglectedMuscles, weekCoverage } from "@/lib/coverage"
 import { loadGymData } from "@/lib/db/snapshot";
 import { catalogSlice } from "@/lib/exercise-catalog";
 import { coverageHeat, coverageMax } from "@/lib/heat";
+import { snapshotTitle } from "@/lib/page-title";
 import { localTodayIso, mondayOf } from "@/lib/periods";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ programId: string }>;
+}): Promise<Metadata> {
+  const { programId } = await params;
+  return snapshotTitle((data) => data.programById.get(programId)?.name);
+}
 
 export default async function ProgramPage({
   params,

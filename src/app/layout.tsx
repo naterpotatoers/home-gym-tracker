@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { unstable_rethrow } from "next/navigation";
+import { Suspense } from "react";
 import { Analytics } from "@vercel/analytics/next"
 import { Nav } from "@/components/nav";
 import { SeedBanner } from "@/components/ui";
@@ -17,7 +19,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Nates Gym",
+  // Every page names itself ("Plan · Nates Gym") — in the tab, the history
+  // list, and to a screen reader on each navigation.
+  title: { template: "%s · Nates Gym", default: "Nates Gym" },
   description: "Programs, workouts, and strength metrics for the garage gym",
 };
 
@@ -31,14 +35,35 @@ export const viewport: Viewport = {
   ],
 };
 
-export default async function RootLayout({
+/**
+ * The setup banner, on every route that needs it. Per-request cache() means
+ * this loadGymData() call is the page's own, not a second fetch.
+ *
+ * Its own component, behind Suspense, and it swallows a failed load: the
+ * layout sits ABOVE error.tsx's boundary, so a snapshot that fails here would
+ * skip the app's error screen altogether. Returning nothing leaves the page's
+ * own failed load to land in error.tsx, with the nav still on screen.
+ */
+async function SeedBannerSlot() {
+  try {
+    const data = await loadGymData();
+    if (data.source !== "seed") return null;
+  } catch (e) {
+    unstable_rethrow(e); // Next's own signals (dynamic rendering) pass through
+    return null;
+  }
+  return (
+    <div className="mx-auto w-full max-w-5xl px-4 pt-4 sm:px-6">
+      <SeedBanner />
+    </div>
+  );
+}
+
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Per-request cache() means pages' own loadGymData() calls dedupe with this
-  // one; the banner renders exactly once, on every route that needs it.
-  const data = await loadGymData();
   return (
     <html
       lang="en"
@@ -46,11 +71,9 @@ export default async function RootLayout({
     >
       <body className="min-h-full flex flex-col font-sans">
         <Nav />
-        {data.source === "seed" && (
-          <div className="mx-auto w-full max-w-5xl px-4 pt-4 sm:px-6">
-            <SeedBanner />
-          </div>
-        )}
+        <Suspense fallback={null}>
+          <SeedBannerSlot />
+        </Suspense>
         {children}
         <Analytics />
       </body>

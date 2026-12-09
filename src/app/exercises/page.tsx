@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeftIcon, PlusIcon } from "@/components/icons";
 import { backLinkClass, buttonClass, Card, ChipTabs, Note, PageShell } from "@/components/ui";
@@ -13,6 +14,8 @@ import { ExerciseTable, type ExerciseTableRow } from "./_components/exercise-tab
 import { MuscleExplorer } from "./_components/muscle-explorer";
 import { CatalogMaintenance } from "./_components/catalog-maintenance";
 import { GuardedLink, UnsavedGuardProvider } from "./_components/unsaved-guard";
+
+export const metadata: Metadata = { title: "Library" };
 
 /**
  * The exercise catalog (the Library tab): one dense, filterable table of

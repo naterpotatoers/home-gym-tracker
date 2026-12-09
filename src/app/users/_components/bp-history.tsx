@@ -62,6 +62,7 @@ export function BpHistory({ data, client, today }: { data: GymData; client: Clie
           <Caret /> What the words mean
         </summary>
         <div className="space-y-2 px-3 pb-3 text-xs leading-relaxed text-muted">
+          <p>Read down the list — the first line that fits a reading is the word it gets.</p>
           <ul className="space-y-0.5">
             {BP_CATEGORY_RULES.map(({ category, rule }) => (
               <li key={category}>

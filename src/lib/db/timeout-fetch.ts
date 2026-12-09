@@ -1,5 +1,6 @@
 /**
- * fetch for the Supabase client, with a deadline. Now and then a connection
+ * fetch with a deadline — for the Supabase client, and for the Strava and
+ * Garmin calls (which pass their own name for the message). Now and then a connection
  * to Supabase silently dies and the request just hangs — Node's default is
  * to wait ~300 s. In the app that froze the live board: Next runs one server
  * action at a time per client, so one hung save queued every swap/skip/LOG
@@ -11,6 +12,8 @@
  * Supabase JSON bodies are small) so a stall mid-body is retried too.
  */
 export const SUPABASE_TIMEOUT_MS = 10_000;
+/** The same patience for the run providers (Strava, Garmin). */
+export const PROVIDER_TIMEOUT_MS = SUPABASE_TIMEOUT_MS;
 
 /** Statuses whose Response must have a null body. */
 const NULL_BODY = new Set([101, 204, 205, 304]);
@@ -20,6 +23,8 @@ export function timeoutFetch(
   // Looked up per call, not captured at module load: Next patches the global
   // fetch, and the Supabase client must go through the patched one.
   base: typeof fetch = (input, init) => fetch(input, init),
+  /** Who didn't answer, for the message. */
+  service = "Supabase",
 ): typeof fetch {
   const once = async (input: Parameters<typeof fetch>[0], init: RequestInit | undefined, method: string) => {
     const deadline = AbortSignal.timeout(timeoutMs);
@@ -38,7 +43,7 @@ export function timeoutFetch(
         const timedOut = e instanceof DOMException && e.name === "TimeoutError";
         if (!timedOut) throw e; // the caller's own abort, or a real network error
         if (attempt >= attempts || init?.signal?.aborted) {
-          throw new Error(`Supabase didn't answer within ${timeoutMs / 1000}s — try again.`);
+          throw new Error(`${service} didn't answer within ${timeoutMs / 1000}s — try again.`);
         }
       }
     }
