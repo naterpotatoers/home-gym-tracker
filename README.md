@@ -6,33 +6,54 @@ an honest data model that never fakes a number it doesn't have.
 
 ## Features
 
-- **Program builder** (`/programs`) — author daily routines (exercise +
-  implement, sets, rep range, rest, RIR, supersets) with a live
+- **Program builder** (`/programs`, `/routines`) — author daily routines
+  (exercise + implement, sets, rep range, rest, RIR, supersets) with a live
   muscle-coverage preview; arrange them on a weeks × days grid; see which
   muscles a week neglects; assign programs to people.
-- **Workout runner** (`/workout`) — start today's program day or any routine.
-  Every set is prefilled from your last performance and editable per set;
-  exercises can be swapped mid-session. Ends with an optional effort check-in
-  (session RPE 1–10 + how you felt).
-- **Group board** (`/workout/group`) — several people training at once,
-  staggered across equipment, all logged from one shared device. One tap logs
-  a set as prefilled; rest countdowns show whose turn it is.
-- **People** (`/users`) — per-person hub: profile, weigh-ins, nutrition,
-  recent workouts, per-lift e1RM progress charts and trends, and PR call-outs
-  on each session recap.
-- **Running** (Clients › Progress) — runs synced from Strava and/or Garmin
-  (a run seen through both is kept once) or logged by hand: this week's runs and miles, six weeks of mileage, pace and
-  heart rate. Runs live in their own table and never count as lifting volume.
+- **Today** (`/`) — the home page is the workout launcher: tick who is
+  training, confirm each person's plan, one Start. One person gets the solo
+  runner, more than one the shared group board. (`/workout` and
+  `/workout/group` are old links that redirect here.)
+- **Workout runner** — every set is prefilled from your last performance and
+  editable per set; exercises can be swapped mid-session. Ends with an
+  optional effort check-in (session RPE 1–10 + how you felt).
+- **Group board** — several people training at once, staggered across
+  equipment, all logged from one shared device. One tap logs a set as
+  prefilled; rest countdowns show whose turn it is.
+- **Clients** (`/users`) — per-person hub with four tabs: Progress (per-lift
+  e1RM charts and trends, recent workouts, PR call-outs on each session
+  recap), Cardio, Log (body weight, blood pressure and food for one picked
+  day) and Profile.
+- **Running** (Clients › Cardio) — runs synced from Strava and/or Garmin (a
+  run seen through both is kept once) or logged by hand: this week's runs and
+  miles, twelve weeks of mileage, pace and heart rate. Runs live in their own
+  table and never count as lifting volume.
+- **Walking** (Clients › Cardio) — log a walk afterwards: the day, how many
+  minutes, and, only if known, the miles, how it felt and a note. Miles start
+  at the last walk's distance. Weeks are tallied in minutes; miles are shown
+  only for the walks that recorded them ("4.4 mi over 2 of 3 walks"), and
+  there is no pace. Walks are their own table and never count as running
+  mileage.
 - **Conditioning** (Echo Bike) — put bike pieces anywhere in a routine (warm-up
-  or finisher; the console's 20/10 and 10/20 presets, or steady minutes) with a
-  target in watts and/or RPM. Each person's target carries over from their last
-  piece and goes up a notch after they hit it twice in a row; after STOP you
-  type in the console's avg/max watts, RPM, calories and distance. Shown on
-  Clients › Progress, never in lifting volume or the heat map. (A dumbbell or
-  barbell set logged at 0 lb is saved as bodyweight.)
-- **Muscle heat map** (`/metrics/heatmap`) — front/back body figures colored
-  by per-muscle training intensity; compare day/week/program periods on one
-  shared scale. Band-only work is hatched (rank-based, no fake pounds).
+  or finisher; the console's 20/10 and 10/20 presets, custom rounds, or steady
+  minutes) with a target in watts and/or RPM. After a piece you enter average
+  watts and how hard it felt; the other console numbers sit behind "More
+  numbers". Each person's target carries over from their last piece, and the
+  card shows how today compared with their last ride of the same kind. Only a
+  steady target steps up by itself (after it is met twice in a row); interval
+  rides are not judged against the target, because the console's average runs
+  through the rests. Shown on Clients › Cardio, never in lifting volume or the
+  heat map. (A dumbbell or barbell set logged at 0 lb is saved as bodyweight.)
+- **Blood pressure** (Clients › Log) — top and bottom number, plus pulse, time
+  and a note when wanted. The history shows each reading with the category it
+  falls in as a word (American Heart Association chart for adults, plus
+  "low"), a 30-day average and a legend. The app records and labels; it does
+  not give medical advice.
+- **Muscles** — front/back body figures: the routine and program builders
+  color them by prescribed per-muscle coverage, "Explain exercise" by role,
+  and Library › Muscles (`/exercises?view=muscles`) by muscle group.
+  (`/metrics/heatmap` is an old link that redirects there.) Band-only work is
+  rank-based and never gets fake pounds.
 
 ## Setup
 
@@ -121,7 +142,7 @@ only — never the database, which anyone holding the publishable key can read.
 5. Restart the dev server. Add the same four variables in Vercel → Settings →
    Environment Variables, then redeploy.
 
-The athlete's Clients › Progress tab syncs on open (at most every 30 minutes) and has a **Sync Strava**
+The athlete's Clients › Cardio tab syncs on open (at most every 30 minutes) and has a **Sync Strava**
 button. The first sync pulls the last 90 days. If Strava ever rejects the
 token, repeat step 4.
 
@@ -150,7 +171,7 @@ day, distance within 2%, time within 90 s) and kept once.
    GARMIN_ATHLETE=<the gym client id the runs belong to, e.g. nate>
    ```
 
-The athlete's Progress tab gets a **Sync Garmin** button (also auto-syncs on
+The athlete's Cardio tab gets a **Sync Garmin** button (also auto-syncs on
 open, at most every 30 minutes). Garmin activities carry no easy/long/race
 tag, so imports arrive as easy runs. When the key expires, the sync says so; make a new one and
 replace `GARMIN_API_KEY`.
@@ -167,7 +188,8 @@ npm run lint
 (`src/lib/data/`: muscles, modalities, equipment) where union types make a
 typo'd id a compile error. Data that grows or gets edited — clients, the
 exercise catalog (with muscle scores and variants), routines, programs,
-assignments, sessions, set logs, weigh-ins, foods, food logs — lives in
+assignments, sessions, set logs, weigh-ins, runs, walks, blood-pressure
+readings, foods, food logs — lives in
 Supabase; the schema is `supabase/schema.sql`. The exercise catalog and the
 pre-built Care routines are seeded from TypeScript via import buttons at
 `/exercises` and `/programs`, with the TS files doubling as the read-only
@@ -183,7 +205,8 @@ synchronous function over `(data, ...)` — testable without a database.
 **Server-action writes.** The browser never talks to Supabase; client
 components call actions in `src/lib/actions/`. Foreign keys into reference
 data are plain text in SQL, validated against the TS unions in
-`src/lib/validate.ts` before every insert.
+`src/lib/validate.ts` before every insert; form parsing lives in
+`src/lib/forms.ts` and JSON API bodies in `src/lib/api-bodies.ts`.
 
 **Honest measurements.** Loads carry a precision (`exact` / `approximate` /
 `ordinal`); hip-band work has no pound value and is tracked by band rank and

@@ -27,7 +27,7 @@ import {
 /**
  * The one read that does NOT go through the request snapshot (snapshot.ts).
  * The wall mirror polls GET /api/v1/mirror every couple of seconds for as
- * long as someone trains; loadGymData fetches all 15 tables whole, which is
+ * long as someone trains; loadGymData fetches all 17 tables whole, which is
  * right for a page and far too much for that. This fetches the running
  * sessions of the last MIRROR_DAYS days and only the rows they reference:
  * one small query when nothing is running, three or four short rounds when

@@ -79,6 +79,7 @@ async function all(table, orderBy) {
 const [
   clients, weighIns, programs, programDays, routines, routineRows,
   assignments, sessions, setLogs, exercises, scoreRows, variantRows, runs,
+  walks, bpReadings,
 ] = await Promise.all([
   all("clients", ["id"]),
   all("weigh_ins", ["id"]),
@@ -93,6 +94,8 @@ const [
   all("exercise_muscle_scores", ["exercise_id", "muscle_id"]),
   all("exercise_modalities", ["exercise_id", "modality_id"]),
   all("runs", ["id"]),
+  all("walks", ["id"]),
+  all("bp_readings", ["id"]),
 ]);
 if (!clients || !programs || !routines || !routineRows || !sessions || !setLogs) {
   console.error("Core tables are missing — run supabase/schema.sql first (the app is on its TS seed).");
@@ -613,6 +616,36 @@ for (const c of scopeClients) {
       const hr = paced.filter((r) => r.avg_heart_rate).map((r) => r.avg_heart_rate);
       out.push(`  - Avg pace ${Math.floor(pace / 60)}:${String(Math.round(pace % 60)).padStart(2, "0")}/mi${hr.length ? `, avg HR ${Math.round(hr.reduce((a, b) => a + b, 0) / hr.length)}` : ""}. Kinds: ${[...groupBy(myRuns, (r) => r.kind)].map(([k, rs]) => `${k} ${rs.length}`).join(", ")}`);
     }
+  }
+
+  // Walks: minutes first; miles only over the walks that recorded them.
+  // Never part of the run mileage above.
+  const myWalks = (walks ?? []).filter((w) => w.client_id === c.id && w.date.slice(0, 10) >= windowStart);
+  if (myWalks.length) {
+    const walkWeeks = new Set(myWalks.map((w) => weekKey(w.date))).size;
+    const minutes = Math.round(myWalks.reduce((a, w) => a + w.duration_seconds, 0) / 60);
+    const measured = myWalks.filter((w) => w.distance_miles != null);
+    const miles = measured.reduce((a, w) => a + w.distance_miles, 0);
+    const felt = [...groupBy(myWalks.filter((w) => w.felt), (w) => w.felt)].map(([k, ws]) => `${k} ${ws.length}`).join(", ");
+    out.push(
+      `- Walks: ${myWalks.length} walks, ${minutes} min over ${walkWeeks} weeks with a walk (avg ${Math.round(minutes / myWalks.length)} min)` +
+        (measured.length ? `; ${miles.toFixed(1)} mi over the ${measured.length} with a distance` : "") +
+        (felt ? `. Felt: ${felt}` : "") + ".",
+    );
+    for (const w of myWalks.filter((w) => w.notes?.trim())) {
+      out.push(`  - ${PAIN.test(w.notes) ? "⚠ " : ""}${w.date.slice(0, 10)}: "${w.notes.trim()}"`);
+    }
+  }
+
+  // Blood pressure: the readings as logged — context for the coach, not a
+  // diagnosis. All of them in the window, newest last.
+  const myBp = (bpReadings ?? [])
+    .filter((r) => r.client_id === c.id && r.date.slice(0, 10) >= windowStart)
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.time_of_day ?? "").localeCompare(b.time_of_day ?? ""));
+  if (myBp.length) {
+    const mean = (k) => Math.round(myBp.reduce((a, r) => a + r[k], 0) / myBp.length);
+    out.push(`- Blood pressure: ${myBp.length} readings, mean ${mean("systolic")}/${mean("diastolic")} (self-measured; not a diagnosis).`);
+    out.push(`  - ${myBp.map((r) => `${r.date.slice(5, 10)}: ${r.systolic}/${r.diastolic}${r.pulse != null ? ` p${r.pulse}` : ""}`).join(" | ")}`);
   }
   out.push("");
 }
