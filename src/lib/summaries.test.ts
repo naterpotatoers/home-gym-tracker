@@ -16,8 +16,7 @@ describe("people queries", () => {
   });
 
   it("clientSummaries counts completed sessions and the last date", () => {
-    const asOf = new Date("2026-11-16T12:00:00Z");
-    for (const summary of clientSummaries(data, asOf)) {
+    for (const summary of clientSummaries(data, "2026-11-16")) {
       const done = data.sessions.filter(
         (s) => s.clientId === summary.client.id && s.status === "completed",
       );

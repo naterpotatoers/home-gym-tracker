@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { supabase } from "../db/client";
-import type { ClientRow } from "../db/mappers";
+import { clientProfileToRow, clientToRow } from "../db/mappers";
 import { slugId } from "../ids";
 import { localTodayIso } from "../periods";
 import { parseProfile } from "../forms";
@@ -13,17 +13,18 @@ import { assertNoRefs, revalidateAll, run, runMatched } from "./_helpers";
 export async function createClient(formData: FormData): Promise<FormResult> {
   const profile = parseProfile(formData);
   if ("error" in profile) return profile;
-  const row: ClientRow = {
-    id: slugId("c", profile.first_name),
+  const id = slugId("c", profile.firstName);
+  const row = clientToRow({
+    id,
     ...profile,
-    last_name: "",
+    lastName: "",
     status: "active",
-    join_date: localTodayIso(),
-    is_trainer: false,
-  };
+    joinDate: localTodayIso(),
+    isTrainer: false,
+  });
   await run("adding client", supabase.from("clients").insert(row));
   revalidateAll();
-  redirect(`/users?client=${encodeURIComponent(row.id)}`);
+  redirect(`/users?client=${encodeURIComponent(id)}`);
 }
 
 export async function updateClient(
@@ -40,7 +41,7 @@ export async function updateClient(
   if ("error" in profile) return profile;
   await runMatched(
     "updating client",
-    supabase.from("clients").update(profile).eq("id", clientId).select("id"),
+    supabase.from("clients").update(clientProfileToRow(profile)).eq("id", clientId).select("id"),
   );
   revalidateAll();
   return null;

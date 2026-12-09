@@ -50,7 +50,7 @@ export async function runOrDuplicate<T>(
 const RPC_MIGRATION = {
   remove_program_week: "2026-10-24-audit-fixes.sql",
   duplicate_program_week: "2026-10-24-audit-fixes.sql",
-  sync_set_logs: "2026-11-16-hardening.sql",
+  sync_set_logs: "2026-11-23-bike-effort.sql",
   save_exercise: "2026-11-18-exercise-cues.sql",
   save_routine: "2026-11-16-hardening.sql",
   assign_program: "2026-11-16-hardening.sql",

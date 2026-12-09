@@ -4,6 +4,8 @@ import { buildGymData } from "./gym-data";
 import { nameKey, normalizeName } from "./names";
 import {
   dayTotals,
+  foodFromInput,
+  foodLogProblem,
   fractionLabel,
   recentFoods,
   scaledMacros,
@@ -115,5 +117,32 @@ describe("fractionLabel", () => {
 
   it("falls back to a percentage", () => {
     expect(fractionLabel(0.4)).toBe("40% plate");
+  });
+});
+
+describe("foodFromInput", () => {
+  const category = data.foods[0].category;
+
+  it("normalizes the name and fills blank macros from the category", () => {
+    const food = foodFromInput({ name: "  chicken   thigh ", category, plateKcal: 900 });
+    expect(food.name).toBe(normalizeName("  chicken   thigh "));
+    expect(food.plateKcal).toBe(900);
+    expect(food.plateProteinG).toBeGreaterThanOrEqual(0);
+  });
+
+  it("rejects a blank name, an unknown category and an out-of-range number", () => {
+    expect(() => foodFromInput({ name: " ", category })).toThrow(/needs a name/);
+    expect(() => foodFromInput({ name: "Rice", category: "nope" })).toThrow(/bad category/);
+    expect(() => foodFromInput({ name: "Rice", category, plateFatG: -1 })).toThrow(/Fat must be/);
+  });
+});
+
+describe("foodLogProblem", () => {
+  it("wants an ISO date and a fraction in (0, 1]", () => {
+    expect(foodLogProblem("2026-12-08", 0.5)).toBeNull();
+    expect(foodLogProblem("2026-12-08", 1)).toBeNull();
+    expect(foodLogProblem("yesterday", 0.5)).toBe("Pick a date.");
+    expect(foodLogProblem("2026-12-08", 0)).toMatch(/Plate fraction/);
+    expect(foodLogProblem("2026-12-08", 1.5)).toMatch(/Plate fraction/);
   });
 });

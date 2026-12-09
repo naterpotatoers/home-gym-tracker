@@ -339,6 +339,12 @@ export type Client = {
   notes: string;
 };
 
+/** The fields the profile form edits (the rest are set once, at creation). */
+export type ClientProfile = Pick<
+  Client,
+  "firstName" | "dateOfBirth" | "heightInches" | "experienceLevel" | "goal" | "color" | "notes"
+>;
+
 export type WeighIn = {
   id: string;
   clientId: ClientId;

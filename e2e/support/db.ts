@@ -52,11 +52,21 @@ export async function insertHistory(sessions: Session[], sets: SetLog[]) {
   check(await db().from("set_logs").insert(sets.map(setLogToRow)), "insert set logs");
 }
 
+/** Per-person logs a test may have written through the app. Each has a
+ *  client FK, so one stray row would block the client delete. */
+const PERSON_LOG_TABLES = ["weigh_ins", "food_logs", "runs"] as const;
+
 /** Delete everything a world created. Order matters: sessions (set_logs
- *  cascade) → routine (routine_exercises cascade) → clients. */
+ *  cascade) and the per-person logs → routine (routine_exercises cascade) →
+ *  clients. A log table that doesn't exist yet (its migration hasn't run,
+ *  PGRST205) has nothing to delete. */
 export async function deleteWorld(clientIds: string[], routineIds: string[]) {
   if (clientIds.length > 0) {
     check(await db().from("sessions").delete().in("client_id", clientIds), "delete sessions");
+    for (const table of PERSON_LOG_TABLES) {
+      const result = await db().from(table).delete().in("client_id", clientIds);
+      if (result.error?.code !== "PGRST205") check(result, `delete ${table}`);
+    }
   }
   if (routineIds.length > 0) {
     check(await db().from("routines").delete().in("id", routineIds), "delete routines");

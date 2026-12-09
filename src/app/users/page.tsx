@@ -47,8 +47,8 @@ export default async function UsersPage({
   const raw = await searchParams;
   const data = await loadGymData();
   const params = parseProgressParams(raw, data);
-  const summaries = clientSummaries(data);
   const today = localTodayIso();
+  const summaries = clientSummaries(data, today);
 
   const migrationNote = data.clientsSource === "seed" && (
     <p className="mb-6 rounded-md border border-warning px-3 py-2 text-xs">

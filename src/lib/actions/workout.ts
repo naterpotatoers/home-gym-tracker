@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { supabase } from "../db/client";
-import { setLogToRow } from "../db/mappers";
+import { finishToRow, setLogToRow } from "../db/mappers";
 import { loadGymData } from "../db/snapshot";
 import { liveExtras, type LiveExtras } from "../live-session";
 import { suggestedLoad } from "../queries";
@@ -134,13 +134,7 @@ export async function finishSession(
     "finishing session",
     supabase
       .from("sessions")
-      .update({
-        status: "completed",
-        duration_minutes: payload.durationMinutes,
-        notes: payload.notes,
-        rpe: payload.rpe,
-        condition: payload.condition,
-      })
+      .update(finishToRow(payload))
       .eq("id", sessionId)
       .select("id"),
   );

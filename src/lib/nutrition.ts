@@ -1,6 +1,8 @@
+import { foodCategoryById } from "./data/food-categories";
 import type { GymData } from "./gym-data";
-import { nameKey } from "./names";
+import { nameKey, normalizeName } from "./names";
 import type { ClientId, Food, FoodLog } from "./types";
+import { isFoodCategoryId, isIsoDate } from "./validate";
 
 /**
  * Pure nutrition queries — synchronous over `GymData`, like weigh-ins.ts.
@@ -96,4 +98,52 @@ export function fractionLabel(fraction: number): string {
     if (Math.abs(fraction - value) < 0.02) return label;
   }
   return `${Math.round(fraction * 100)}% plate`;
+}
+
+/** What the "add a food" form sends. */
+export type CreateFoodInput = {
+  name: string;
+  category: string;
+  /** Per-plate overrides; null/absent fields fall back to the category
+   *  defaults (the generic plate-density estimate). */
+  plateKcal?: number | null;
+  plateProteinG?: number | null;
+  plateCarbsG?: number | null;
+  plateFatG?: number | null;
+};
+
+/** A new catalog food from the add form: the name normalized, blank macros
+ *  filled from the category's defaults. Throws a readable message on a bad
+ *  name, category or number. */
+export function foodFromInput(input: CreateFoodInput): Omit<Food, "id"> {
+  const name = normalizeName(input.name);
+  if (!name) throw new Error("A food needs a name.");
+  if (!isFoodCategoryId(input.category)) throw new Error(`bad category ${input.category}`);
+  const defaults = foodCategoryById.get(input.category)!;
+
+  const value = (override: number | null | undefined, fallback: number, label: string) => {
+    if (override === null || override === undefined) return fallback;
+    if (!Number.isFinite(override) || override < 0 || override > 10000) {
+      throw new Error(`${label} must be between 0 and 10000.`);
+    }
+    return override;
+  };
+
+  return {
+    name,
+    category: input.category,
+    plateKcal: value(input.plateKcal, defaults.plateKcal, "Calories"),
+    plateProteinG: value(input.plateProteinG, defaults.plateProteinG, "Protein"),
+    plateCarbsG: value(input.plateCarbsG, defaults.plateCarbsG, "Carbs"),
+    plateFatG: value(input.plateFatG, defaults.plateFatG, "Fat"),
+  };
+}
+
+/** What a food-log write can get wrong, or null. */
+export function foodLogProblem(date: string, plateFraction: number): string | null {
+  if (!isIsoDate(date)) return "Pick a date.";
+  if (!Number.isFinite(plateFraction) || plateFraction <= 0 || plateFraction > 1) {
+    return "Plate fraction must be between 0 and 1.";
+  }
+  return null;
 }

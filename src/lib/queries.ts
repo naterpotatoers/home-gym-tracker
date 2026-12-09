@@ -6,7 +6,7 @@ import {
 import { modalityById } from "./data/modalities";
 import { exerciseLookup, groupBy, isStrengthPattern, variantKey, type ExerciseCatalog } from "./exercise-catalog";
 import { activeAssignment, type GymData } from "./gym-data";
-import { ageOnIso, currentProgramWeek, localIso, programEnded } from "./periods";
+import { ageOnIso, currentProgramWeek, programEnded } from "./periods";
 import { conditioningSetLabel, loadLabel } from "./session-labels";
 import { toBlocks, type Block } from "./set-blocks";
 import { weighInHistory } from "./weigh-ins";
@@ -54,8 +54,7 @@ export type ClientSummary = {
   lastSessionDate: string | null;
 };
 
-export function clientSummaries(data: GymData, asOf: Date = new Date()): ClientSummary[] {
-  const isoToday = localIso(asOf);
+export function clientSummaries(data: GymData, isoToday: string): ClientSummary[] {
   return data.clients.map((client) => {
     const mine = data.sessions
       .filter((s) => s.clientId === client.id && s.status === "completed")

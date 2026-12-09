@@ -1,16 +1,22 @@
 import { CLIENT_COLORS } from "./data/clients";
-import type { ClientRow } from "./db/mappers";
 import { parseDuration } from "./periods";
 import { isRunKind } from "./running";
-import type { RunKind } from "./types";
+import type { ClientProfile, RunKind } from "./types";
 import { isExperienceLevel, isGoal, isIsoDate } from "./validate";
 
-// ---------------------------------------------------------------------------
-// Form parsing — pure, so the actions stay thin and the rules stay testable
-// ---------------------------------------------------------------------------
+/**
+ * Form parsing — pure, so the server actions stay thin and the rules stay
+ * testable. A parser returns the typed (camelCase) fields or a user-facing
+ * `{ error }` the form shows inline; row shapes are the mappers' job.
+ */
 
 /** What a server action reads a form through — FormData satisfies it. */
 export type FormFields = { get(name: string): FormDataEntryValue | null };
+
+/** One field as text, "" when absent. Not trimmed — callers decide. */
+export function formText(form: FormFields, name: string): string {
+  return String(form.get(name) ?? "");
+}
 
 /** The launcher's "Bike warm-up" checkbox (src/lib/warmup.ts). */
 export const BIKE_WARMUP_FIELD = "bike_warmup";
@@ -31,7 +37,7 @@ export type RunForm = {
 /** The hand-log run form: miles + moving time ("42:07" / "1:05:20"); pace is
  *  derived, never stored. */
 export function parseRunForm(form: FormFields): RunForm | { error: string } {
-  const text = (name: string) => String(form.get(name) ?? "").trim();
+  const text = (name: string) => formText(form, name).trim();
   const date = text("date");
   const miles = Number(text("miles"));
   const durationSeconds = parseDuration(text("time"));
@@ -53,19 +59,6 @@ export function parseRunForm(form: FormFields): RunForm | { error: string } {
   };
 }
 
-/** The editable profile columns, typed against ClientRow so the snake_case
- *  keys can't drift from the mapper/schema. */
-export type ProfileRow = Pick<
-  ClientRow,
-  | "first_name"
-  | "date_of_birth"
-  | "height_inches"
-  | "experience_level"
-  | "goal"
-  | "color"
-  | "notes"
->;
-
 const PRESET_COLORS = new Set<string>(CLIENT_COLORS.map((c) => c.hex));
 
 /** Validate the profile form. Returns a user-facing message instead of
@@ -74,8 +67,8 @@ const PRESET_COLORS = new Set<string>(CLIENT_COLORS.map((c) => c.hex));
 export function parseProfile(
   form: FormFields,
   currentColor: string | null = null,
-): ProfileRow | { error: string } {
-  const text = (name: string) => String(form.get(name) ?? "");
+): ClientProfile | { error: string } {
+  const text = (name: string) => formText(form, name);
   const firstName = text("firstName").trim();
   const dateOfBirth = text("dateOfBirth");
   const heightInches = Number(form.get("heightInches") ?? 0);
@@ -95,13 +88,19 @@ export function parseProfile(
     return { error: "Pick one of the preset colors." };
   }
 
-  return {
-    first_name: firstName,
-    date_of_birth: dateOfBirth,
-    height_inches: heightInches,
-    experience_level: experienceLevel,
-    goal,
-    color: color || null,
-    notes,
-  };
+  return { firstName, dateOfBirth, heightInches, experienceLevel, goal, color: color || null, notes };
+}
+
+/** The Log tab's body-weight line. */
+export function parseWeighInForm(
+  form: FormFields,
+): { date: string; bodyweightLbs: number } | { error: string } {
+  const date = formText(form, "date");
+  const raw = formText(form, "bodyweightLbs").trim();
+  const bodyweightLbs = Number(raw);
+  if (!isIsoDate(date)) return { error: "Pick a valid date." };
+  if (raw === "" || !Number.isFinite(bodyweightLbs) || bodyweightLbs < 50 || bodyweightLbs > 1000) {
+    return { error: "Body weight must be between 50 and 1000 lb." };
+  }
+  return { date, bodyweightLbs };
 }

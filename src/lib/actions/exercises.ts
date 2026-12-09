@@ -4,12 +4,13 @@ import { redirect } from "next/navigation";
 import * as ops from "../ops/exercises";
 import type { ExercisePayload } from "../validate";
 import { revalidateAll } from "./_helpers";
+import { formText } from "../forms";
 
 export async function createExercise(formData: FormData): Promise<void> {
   const id = await ops.createExercise({
-    name: String(formData.get("name") ?? ""),
-    pattern: String(formData.get("pattern") ?? ""),
-    metricType: String(formData.get("metricType") ?? ""),
+    name: formText(formData, "name"),
+    pattern: formText(formData, "pattern"),
+    metricType: formText(formData, "metricType"),
     isCompound: formData.get("isCompound") === "on",
   });
   revalidateAll();

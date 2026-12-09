@@ -1,5 +1,6 @@
 import type {
   Client,
+  ClientProfile,
   ConditioningLog,
   ConditioningTarget,
   Assignment,
@@ -365,6 +366,19 @@ export function rowToAssignment(r: AssignmentRow): Assignment {
   };
 }
 
+/** The columns finishing a session writes (the end-of-workout check-in). */
+export function finishToRow(
+  check: Pick<Session, "durationMinutes" | "notes" | "rpe" | "condition">,
+): Pick<SessionRow, "status" | "duration_minutes" | "notes" | "rpe" | "condition"> {
+  return {
+    status: "completed",
+    duration_minutes: check.durationMinutes,
+    notes: check.notes,
+    rpe: check.rpe,
+    condition: check.condition,
+  };
+}
+
 export function rowToSession(r: SessionRow): Session {
   return {
     id: r.id,
@@ -475,6 +489,24 @@ export function rowToClient(r: ClientRow): Client {
     isTrainer: r.is_trainer,
     color: r.color,
     notes: r.notes,
+  };
+}
+
+/** The profile form's columns only — an update must not touch the rest. */
+export function clientProfileToRow(
+  p: ClientProfile,
+): Pick<
+  ClientRow,
+  "first_name" | "date_of_birth" | "height_inches" | "experience_level" | "goal" | "color" | "notes"
+> {
+  return {
+    first_name: p.firstName,
+    date_of_birth: p.dateOfBirth,
+    height_inches: p.heightInches,
+    experience_level: p.experienceLevel,
+    goal: p.goal,
+    color: p.color,
+    notes: p.notes,
   };
 }
 

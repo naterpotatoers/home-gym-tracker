@@ -8,7 +8,7 @@ import { type Plan, parsePlanValue } from "../launcher";
 import type { ClientId, Session, SetLog } from "../types";
 import { insertSessions, revalidateAll } from "./_helpers";
 import { assertClientId } from "../db/guards";
-import { parseBikeWarmup } from "../forms";
+import { formText, parseBikeWarmup } from "../forms";
 
 type GroupEntry = { clientId: ClientId; plan: Plan };
 
@@ -74,7 +74,7 @@ export async function startGroupFromForm(formData: FormData): Promise<void> {
     if (!key.startsWith("include_")) continue;
     const clientId = key.slice("include_".length);
     await assertClientId(clientId);
-    const value = String(formData.get(`plan_${clientId}`) ?? "");
+    const value = formText(formData, `plan_${clientId}`);
     if (!value) continue;
     const plan = parsePlanValue(value);
     if (!plan) throw new Error(`bad plan ${value}`);

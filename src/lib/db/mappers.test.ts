@@ -11,7 +11,9 @@ import { assignments, programDays, programs, routines } from "../data/programs";
 import { sessions, setLogs } from "../data/sessions";
 import type { FoodLog, Run } from "../types";
 import {
+  clientProfileToRow,
   clientToRow,
+  finishToRow,
   exerciseModalityToRow,
   exerciseModalityToRpcRow,
   exerciseMuscleScoreToRow,
@@ -94,6 +96,16 @@ describe("mapper round-trips (row ↔ type symmetry)", () => {
     }
   });
 
+  it("finishing a session writes the check-in and completes it", () => {
+    expect(finishToRow({ durationMinutes: 52, notes: "solid", rpe: 7, condition: "good" })).toEqual({
+      status: "completed",
+      duration_minutes: 52,
+      notes: "solid",
+      rpe: 7,
+      condition: "good",
+    });
+  });
+
   it("sessions and set logs", () => {
     for (const s of sessions) expect(rowToSession(sessionToRow(s))).toEqual(s);
     for (const s of setLogs.slice(0, 40)) {
@@ -138,6 +150,13 @@ describe("mapper round-trips (row ↔ type symmetry)", () => {
 
   it("clients and weigh-ins", () => {
     for (const c of clients) expect(rowToClient(clientToRow(c))).toEqual(c);
+    // The profile form's update touches only its own columns.
+    const whole = clientToRow(clients[0]);
+    const profile = clientProfileToRow(clients[0]);
+    expect(Object.keys(profile).sort()).toEqual(
+      ["color", "date_of_birth", "experience_level", "first_name", "goal", "height_inches", "notes"],
+    );
+    expect(whole).toMatchObject(profile);
     for (const w of weighIns) expect(rowToWeighIn(weighInToRow(w))).toEqual(w);
   });
 

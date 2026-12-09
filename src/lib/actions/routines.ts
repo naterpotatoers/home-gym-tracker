@@ -14,9 +14,10 @@ import * as ops from "../ops/routines";
 import type { RoutineExercise } from "../types";
 import { revalidateAll, run } from "./_helpers";
 import { assertExerciseIds } from "../db/guards";
+import { formText } from "../forms";
 
 export async function createRoutine(formData: FormData): Promise<void> {
-  const id = await ops.createRoutine(String(formData.get("name") ?? ""));
+  const id = await ops.createRoutine(formText(formData, "name"));
   revalidateAll();
   redirect(`/routines/${id}`);
 }

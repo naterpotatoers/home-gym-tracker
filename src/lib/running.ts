@@ -201,6 +201,11 @@ export function cardioWeekLine(data: GymData, clientId: ClientId, todayIso: stri
   return parts.length > 0 ? parts.join(" · ") : "nothing yet";
 }
 
+/** What a Strava/Garmin sync reports back to its button. */
+export type RunSyncResult =
+  | { imported: number; updated: number; skipped: number }
+  | { error: string };
+
 /** Strava's workout_type for runs: 1 race, 2 long run, 3 workout; else easy. */
 export function kindFromStrava(workoutType: number | null | undefined): RunKind {
   return workoutType === 1 ? "race" : workoutType === 2 ? "long" : workoutType === 3 ? "workout" : "easy";

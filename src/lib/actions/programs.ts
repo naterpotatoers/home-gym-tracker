@@ -3,9 +3,10 @@
 import { redirect } from "next/navigation";
 import * as ops from "../ops/programs";
 import { revalidateAll } from "./_helpers";
+import { formText } from "../forms";
 
 export async function createProgram(formData: FormData): Promise<void> {
-  const id = await ops.createProgram(String(formData.get("name") ?? ""));
+  const id = await ops.createProgram(formText(formData, "name"));
   revalidateAll();
   redirect(`/programs/${id}`);
 }
@@ -66,9 +67,9 @@ export async function deleteProgram(programId: string): Promise<void> {
 
 export async function createAssignment(formData: FormData): Promise<void> {
   await ops.createAssignment({
-    programId: String(formData.get("programId") ?? ""),
-    clientId: String(formData.get("clientId") ?? ""),
-    startDate: String(formData.get("startDate") ?? ""),
+    programId: formText(formData, "programId"),
+    clientId: formText(formData, "clientId"),
+    startDate: formText(formData, "startDate"),
   });
   revalidateAll();
 }

@@ -8,10 +8,16 @@ import type { FormResult } from "../form-result";
 import { fetchActivities, garminConfig } from "../garmin";
 import { newId } from "../ids";
 import { addDaysIso, localTodayIso, utcDay } from "../periods";
-import { isGarminRun, planRunSync, runFromActivity, runFromGarmin } from "../running";
+import {
+  isGarminRun,
+  planRunSync,
+  runFromActivity,
+  runFromGarmin,
+  type RunSyncResult,
+} from "../running";
 import { fetchRunActivities, stravaConfig } from "../strava";
 import type { Run } from "../types";
-import { parseRunForm } from "../forms";
+import { formText, parseRunForm } from "../forms";
 import { revalidateAll, run, runMatched } from "./_helpers";
 
 const MISSING_TABLE =
@@ -19,7 +25,7 @@ const MISSING_TABLE =
 
 /** Hand-logged run: miles + moving time (pace is derived, never stored). */
 export async function logRun(formData: FormData): Promise<FormResult> {
-  const clientId = String(formData.get("clientId") ?? "");
+  const clientId = formText(formData, "clientId");
   await assertClientId(clientId);
   const form = parseRunForm(formData);
   if ("error" in form) return form;
@@ -50,10 +56,6 @@ export async function deleteRun(id: string): Promise<void> {
   );
   revalidateAll();
 }
-
-export type RunSyncResult =
-  | { imported: number; updated: number; skipped: number }
-  | { error: string };
 
 /**
  * Pull one source's runs for its athlete. Looks back from a few days before
