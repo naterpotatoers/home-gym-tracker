@@ -1,9 +1,9 @@
 "use client";
 
-import type { SessionCondition } from "@/lib/types";
 import { toggleChipClass } from "@/components/ui";
+import type { SessionCondition } from "@/lib/types";
+import { SESSION_CONDITIONS } from "@/lib/validate";
 
-const CONDITIONS: SessionCondition[] = ["rough", "tired", "normal", "good", "great"];
 const RPE_VALUES = Array.from({ length: 10 }, (_, i) => i + 1);
 
 /**
@@ -31,18 +31,43 @@ export function EffortPicker({
         <span className="mr-1 w-14 text-xs uppercase tracking-wide text-muted">
           Felt
         </span>
-        {CONDITIONS.map((value) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => onChange({ condition: condition === value ? null : value })}
-            aria-pressed={condition === value}
-            className={toggleChipClass(condition === value)}
-          >
-            {value}
-          </button>
-        ))}
+        <FeltChips
+          value={condition}
+          onChange={(value) => onChange({ condition: value })}
+          label="How the session felt"
+        />
       </div>
+    </div>
+  );
+}
+
+/**
+ * The five "how did it feel" words — the session check-in's Felt row and a
+ * walk's. One tap picks, tapping the picked one clears.
+ */
+export function FeltChips({
+  value,
+  onChange,
+  label,
+}: {
+  value: SessionCondition | null;
+  onChange: (value: SessionCondition | null) => void;
+  /** Accessible group name — "How the session felt", "How the walk felt". */
+  label: string;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1">
+      {SESSION_CONDITIONS.map((condition) => (
+        <button
+          key={condition}
+          type="button"
+          onClick={() => onChange(value === condition ? null : condition)}
+          aria-pressed={value === condition}
+          className={toggleChipClass(value === condition)}
+        >
+          {condition}
+        </button>
+      ))}
     </div>
   );
 }

@@ -2,7 +2,6 @@
 
 import { useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
-import { PlusIcon } from "@/components/icons";
 import { Button, ErrorText, Field, Input, Select } from "@/components/ui";
 import { deleteRun, logRun, syncGarmin, syncStrava } from "@/lib/actions/runs";
 import { plural } from "@/lib/format";
@@ -15,28 +14,26 @@ import {
   type RunView,
 } from "@/lib/running";
 import { useFormAction } from "@/components/use-form-action";
+import { WeeklyBars } from "@/components/weekly-bars";
 
 /** Weeks of the full log shown before "Show older". */
 const LOG_WEEKS_SHOWN = 8;
 
 /**
  * One person's running, on their Clients › Cardio tab: this week's tally,
- * weekly miles, every run grouped by week, a Strava/Garmin sync (that
- * source's athlete only — auto on open, at most every 30 minutes) and a
- * manual log. Imported runs show their source and can't be deleted here.
- * Styled as a page Section.
+ * weekly miles, every run grouped by week, and a Strava/Garmin sync (that
+ * source's athlete only — auto on open, at most every 30 minutes). Imported
+ * runs show their source and can't be deleted here; hand-logging lives in
+ * the tab's log bar (LogRunForm). Styled as a page Section.
  */
 export function RunningSection({
   runner,
-  today,
   log,
 }: {
   runner: RunnerSummary;
-  today: string;
   /** Every run by week, newest first. */
   log: RunLogWeek[];
 }) {
-  const [logging, setLogging] = useState(false);
   const [showOlder, setShowOlder] = useState(false);
   const weeksShown = showOlder ? log : log.slice(0, LOG_WEEKS_SHOWN);
 
@@ -48,30 +45,22 @@ export function RunningSection({
           {runner.syncSources.map((source) =>
             source === "manual" ? null : <SourceSync key={source} source={source} />,
           )}
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => setLogging((v) => !v)}
-            aria-expanded={logging}
-          >
-            <PlusIcon size={14} /> Log run
-          </Button>
         </div>
       </div>
 
-      {logging && (
-        <LogRunForm clientId={runner.clientId} today={today} onDone={() => setLogging(false)} />
-      )}
-
       {log.length === 0 ? (
-        <p className="text-sm text-muted">No runs yet — log one.</p>
+        <p className="text-sm text-muted">No runs yet — sync above, or log one at the top.</p>
       ) : (
         <>
           <p className="text-sm">
             This week: <span className="font-mono">{plural(runner.weekRuns, "run")}</span> ·{" "}
             <span className="font-mono">{runner.weekMiles}</span>
           </p>
-          <WeeklyMiles weeks={runner.weekly} />
+          <WeeklyBars
+            weeks={runner.weekly.map((w) => ({ label: w.label, value: w.miles }))}
+            ariaLabel={`Weekly miles, last ${runner.weekly.length} weeks`}
+            decimals={1}
+          />
           <div className="mt-4 space-y-4">
             {weeksShown.map((week) => (
               <div key={week.weekStart}>
@@ -132,39 +121,6 @@ function RunList({ runs }: { runs: RunView[] }) {
   );
 }
 
-/** Weekly mileage as labelled bars — the number is always printed, the bar
- *  is just the at-a-glance shape (a jump week stands out). Past eight weeks,
- *  every other date label is dropped (the current week's stays) so they fit
- *  on a phone. */
-function WeeklyMiles({ weeks }: { weeks: RunnerSummary["weekly"] }) {
-  const max = Math.max(...weeks.map((w) => w.miles), 1);
-  const thin = weeks.length > 8;
-  return (
-    <div
-      className="mt-2 grid items-end gap-1"
-      style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}
-      aria-label={`Weekly miles, last ${weeks.length} weeks`}
-    >
-      {weeks.map((w, i) => (
-        <div key={w.label} className="flex min-w-0 flex-col items-center gap-0.5">
-          <span className={`font-mono ${thin ? "text-[10px]" : "text-[11px]"}`}>
-            {w.miles > 0 ? w.miles.toFixed(thin && w.miles >= 10 ? 0 : 1) : "–"}
-          </span>
-          <div className="flex h-10 w-full items-end rounded-sm bg-track">
-            <div
-              className={`w-full rounded-sm ${i === weeks.length - 1 ? "bg-accent" : "bg-accent/50"}`}
-              style={{ height: `${(w.miles / max) * 100}%` }}
-            />
-          </div>
-          <span className="whitespace-nowrap text-[10px] text-muted">
-            {thin && (weeks.length - 1 - i) % 2 === 1 ? "\u00a0" : w.label}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 const AUTO_SYNC_MS = 30 * 60 * 1000;
 const SYNC = { strava: syncStrava, garmin: syncGarmin } as const;
 
@@ -218,7 +174,9 @@ function SourceSync({ source }: { source: keyof typeof SYNC }) {
   );
 }
 
-function LogRunForm({
+/** The hand-log form: miles + moving time. Opened from the Cardio tab's
+ *  log bar. */
+export function LogRunForm({
   clientId,
   today,
   onDone,
@@ -231,7 +189,7 @@ function LogRunForm({
   return (
     <form
       onSubmit={onSubmit}
-      className="mb-3 grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface p-3 sm:grid-cols-[11rem_6rem_7rem_9rem]"
+      className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface p-3 sm:grid-cols-[11rem_6rem_7rem_9rem]"
     >
       <input type="hidden" name="clientId" value={clientId} />
       <Field label="Date">
