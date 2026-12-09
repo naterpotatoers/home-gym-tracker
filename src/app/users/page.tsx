@@ -2,11 +2,13 @@ import Link from "next/link";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { PlusIcon } from "@/components/icons";
 import { buttonClass, Card, Note, PageShell } from "@/components/ui";
+import { logBpReading } from "@/lib/actions/blood-pressure";
 import { createClient, deleteClient, updateClient } from "@/lib/actions/clients";
 import { createWeighIn, deleteWeighIn } from "@/lib/actions/weigh-ins";
+import { bpLabel, bpReadingsFor } from "@/lib/blood-pressure";
 import { loadGymData } from "@/lib/db/snapshot";
 import { recentFoods } from "@/lib/nutrition";
-import { localTodayIso, shortDayLabel } from "@/lib/periods";
+import { localTimeHm, localTodayIso, shortDayLabel, timeLabel } from "@/lib/periods";
 import { parseProgressParams, progressHref } from "@/lib/progress-url";
 import { clientSummaries, resumeTargetForClient } from "@/lib/queries";
 import { garminAthlete } from "@/lib/garmin";
@@ -22,6 +24,7 @@ function runSyncSourcesFor(clientId: string): RunSource[] {
   ];
 }
 import { weighInHistory } from "@/lib/weigh-ins";
+import { BpHistory } from "./_components/bp-history";
 import { ProfileForm } from "./_components/forms";
 import { LogPane } from "./_components/log-pane";
 import { CardioPane } from "./_components/cardio-pane";
@@ -32,9 +35,10 @@ import { ViewTabs } from "./_components/view-tabs";
 
 /**
  * The Clients hub: everyone who trains here, one selected at a time. A person
- * header strip (counts + Start/Resume) sits above three panes — Progress
- * (lifts, recent workouts, muscle work), Log (body weight + food for one
- * picked day), Profile (slow-changing fields) — plus an add-person pane.
+ * header strip (counts + Start/Resume) sits above four panes — Progress
+ * (lifts, recent workouts, muscle work), Cardio (runs, walks, bike), Log
+ * (body weight, blood pressure and food for one picked day), Profile
+ * (slow-changing fields) — plus an add-person pane.
  * The page title is the person picker (a dropdown, so the roster never eats
  * a sidebar's width on an iPad). Selection and view live in the URL via
  * progressHref, so every state is linkable.
@@ -152,6 +156,16 @@ export default async function UsersPage({
                 clientId={person.id}
                 today={today}
                 weighInAction={createWeighIn.bind(null, person.id)}
+                bpAction={logBpReading.bind(null, person.id)}
+                bp={
+                  data.bpSource === "missing"
+                    ? null
+                    : bpReadingsFor(data, person.id).map((r) => ({
+                        date: r.date,
+                        label: r.time ? `${bpLabel(r)} at ${timeLabel(r.time)}` : bpLabel(r),
+                      }))
+                }
+                nowTime={localTimeHm()}
                 weighIns={history.map((w) => ({
                   date: w.date,
                   bodyweightLbs: w.bodyweightLbs,
@@ -166,6 +180,7 @@ export default async function UsersPage({
                       }
                 }
               >
+                <BpHistory data={data} client={person.id} today={today} />
                 {history.length > 0 && (
                   <Card>
                     <h2 className="mb-2 text-sm font-semibold">Body weight history</h2>

@@ -7,11 +7,12 @@ import type { FormResult } from "@/lib/form-result";
 import type { RecentFood } from "@/lib/nutrition";
 import { addDaysIso } from "@/lib/periods";
 import type { ClientId, Food, FoodLog } from "@/lib/types";
-import { WeighInForm } from "./forms";
+import { BpForm, WeighInForm } from "./forms";
 
 /**
- * The Log tab: one day picker at the top drives both the body-weight line
- * and the food log, so "log for Tuesday" is one choice, not two. Key it by
+ * The Log tab: one day picker at the top drives the body-weight line, the
+ * blood-pressure line and the food log, so "log for Tuesday" is one choice,
+ * not three. Key it by
  * client at the call site so the day and any half-built plate reset on a
  * person switch.
  */
@@ -20,6 +21,9 @@ export function LogPane({
   today,
   weighInAction,
   weighIns,
+  bpAction,
+  bp,
+  nowTime,
   nutrition,
   children,
 }: {
@@ -28,9 +32,16 @@ export function LogPane({
   weighInAction: (formData: FormData) => Promise<FormResult>;
   /** This client's weigh-ins (plain data) — for the per-day "logged" hint. */
   weighIns: { date: string; bodyweightLbs: number }[];
+  bpAction: (formData: FormData) => Promise<FormResult>;
+  /** This client's readings as text ("118/76 at 7:30 AM") — for the per-day
+   *  "logged" hint. null while the bp_readings table doesn't exist yet. */
+  bp: { date: string; label: string }[] | null;
+  /** The gym's clock when the page rendered, "HH:MM". */
+  nowTime: string;
   /** null while the nutrition tables don't exist yet. */
   nutrition: { foods: Food[]; recents: RecentFood[]; logs: FoodLog[] } | null;
-  /** Server-rendered extras under the log (weigh-in history). */
+  /** Server-rendered extras under the log (weigh-in and blood-pressure
+   *  history). */
   children?: React.ReactNode;
 }) {
   const [date, setDate] = useState(today);
@@ -71,6 +82,26 @@ export function LogPane({
 
       <Card>
         <WeighInForm action={weighInAction} date={date} logged={logged} />
+      </Card>
+
+      <Card>
+        <h2 className="mb-3 text-lg font-semibold">Blood pressure</h2>
+        {bp === null ? (
+          <p className="rounded-md border border-warning px-3 py-2 text-xs">
+            Blood pressure isn&apos;t set up yet — run{" "}
+            <code className="font-mono">supabase/migrations/2026-12-08-blood-pressure.sql</code> in the
+            Supabase SQL editor, then reload.
+          </p>
+        ) : (
+          <BpForm
+            key={date}
+            action={bpAction}
+            date={date}
+            isToday={date === today}
+            nowTime={nowTime}
+            logged={bp.filter((r) => r.date === date).map((r) => r.label)}
+          />
+        )}
       </Card>
 
       <Card>
