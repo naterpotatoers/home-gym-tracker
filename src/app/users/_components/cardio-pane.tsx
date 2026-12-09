@@ -1,6 +1,6 @@
 import { ConditioningSection } from "@/components/conditioning-section";
 import { RunningSection } from "@/components/running-section";
-import { conditioningSummaries, warmupSummary } from "@/lib/conditioning";
+import { conditioningSummaries, warmupSummary } from "@/lib/conditioning-history";
 import type { GymData } from "@/lib/gym-data";
 import { runLog, runnerSummary } from "@/lib/running";
 import type { ClientId, RunSource } from "@/lib/types";

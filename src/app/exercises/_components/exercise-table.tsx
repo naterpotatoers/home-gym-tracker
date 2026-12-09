@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { SortableTable, type SortableRow } from "@/components/sortable-table";
-import { ColorDot, Input, Select } from "@/components/ui";
+import { ColorDot, FOCUS_RING, Input, Select } from "@/components/ui";
 import { nameKey } from "@/lib/names";
 import { plural } from "@/lib/format";
 
@@ -59,7 +59,7 @@ export function ExerciseTable({
             <ColorDot color={r.groupColor} />
             <Link
               href={href}
-              className="inline-flex min-h-9 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 pointer-coarse:min-h-11"
+              className={`inline-flex min-h-9 items-center rounded-sm ${FOCUS_RING} pointer-coarse:min-h-11`}
             >
               {r.name}
             </Link>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarIcon, ClipboardIcon, DumbbellIcon, PersonIcon, PlayIcon } from "@/components/icons";
-import { chipClass } from "@/components/ui";
+import { chipClass, FOCUS_RING } from "@/components/ui";
 
 // Workout first: the launcher at / is why the app gets opened. /workout/*
 // (session runner, board, per-person week) lights it too.
@@ -30,7 +30,7 @@ export function Nav() {
         <nav className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5 text-sm sm:px-6">
           <Link
             href="/"
-            className="mr-2 inline-flex min-h-11 items-center gap-2 rounded-md text-base font-bold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+            className={`mr-2 inline-flex min-h-11 items-center gap-2 rounded-md text-base font-bold tracking-tight ${FOCUS_RING}`}
           >
             <span className="flex size-8 items-center justify-center rounded-lg bg-accent text-accent-fg">
               <DumbbellIcon size={18} />

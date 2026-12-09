@@ -1,6 +1,7 @@
 import { ProgressChart } from "@/components/progress-chart";
 import { Section } from "@/components/ui";
-import { TARGET_RESULT_LABELS, type ConditioningSummary } from "@/lib/conditioning";
+import { TARGET_RESULT_LABELS } from "@/lib/conditioning";
+import { type ConditioningSummary } from "@/lib/conditioning-history";
 import { shortDayLabel } from "@/lib/periods";
 
 /**

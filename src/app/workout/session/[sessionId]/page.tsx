@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { WorkoutRunner } from "@/components/workout-runner";
-import { BackLink, Chip, clientBorderStyle, ColorDot, PageShell, Stat } from "@/components/ui";
+import { BackLink, Chip, clientBorderStyle, ColorDot, PageShell, Stat, Tag } from "@/components/ui";
 import { ModalityChip } from "@/components/modality-chip";
 import { livePerson } from "@/lib/live-session";
 import { catalogSlice } from "@/lib/exercise-catalog";
@@ -90,15 +90,15 @@ export default async function SessionPage({
                     </h2>
                     <ModalityChip modalityId={block.modalityId} />
                     {isBikeWarmupBlock(block) && (
-                      <span className="rounded bg-current/10 px-1.5 py-0.5 text-[11px] font-semibold">warm-up</span>
+                      <Tag>warm-up</Tag>
                     )}
                     {block.sets[0].bandRole === "assistance" && (
                       <span className="text-xs text-muted">assisted</span>
                     )}
                     {block.pr && (
-                      <span className="rounded bg-success/15 px-1.5 py-0.5 text-xs font-semibold text-success-text">
+                      <Tag tone="success" size="sm">
                         PR · e1RM {lbs(block.pr.bestLbs)} (prev {lbs(block.pr.priorLbs)})
-                      </span>
+                      </Tag>
                     )}
                     <span className="ml-auto font-mono text-xs text-muted">
                       {block.done}/{block.sets.length} sets

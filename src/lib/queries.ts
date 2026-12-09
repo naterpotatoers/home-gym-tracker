@@ -5,7 +5,7 @@ import {
 } from "./data/equipment";
 import { modalityById } from "./data/modalities";
 import { exerciseLookup, groupBy, isStrengthPattern, variantKey, type ExerciseCatalog } from "./exercise-catalog";
-import { activeAssignment, type GymData } from "./gym-data";
+import { activeAssignment, setDate, type GymData } from "./gym-data";
 import { ageOnIso, currentProgramWeek, programEnded } from "./periods";
 import { conditioningSetLabel, loadLabel } from "./session-labels";
 import { toBlocks, type Block } from "./set-blocks";
@@ -196,7 +196,7 @@ export function latestSet(data: GymData, sets: readonly SetLog[]): SetLog | null
   let latest: SetLog | null = null;
   let latestDate = "";
   for (const set of sets) {
-    const date = data.sessionById.get(set.sessionId)?.date ?? "";
+    const date = setDate(data, set);
     if (
       !latest ||
       date > latestDate ||

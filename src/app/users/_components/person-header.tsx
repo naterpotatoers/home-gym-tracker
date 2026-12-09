@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PlayIcon } from "@/components/icons";
 import type { ClientSummary } from "@/lib/queries";
+import { FOCUS_RING } from "@/components/ui";
 
 /** "185.5" — weigh-ins log in half pounds, so keep one decimal when present. */
 function weight(value: number): string {
@@ -56,7 +57,7 @@ export function PersonHeader({
       </dl>
       <Link
         href={resumeHref ?? "/"}
-        className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-md border border-accent-warm/60 px-4 text-sm font-semibold text-accent-warm-text hover:bg-accent-warm/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+        className={`ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-md border border-accent-warm/60 px-4 text-sm font-semibold text-accent-warm-text hover:bg-accent-warm/10 ${FOCUS_RING}`}
       >
         <PlayIcon size={16} />
         {resumeHref ? "Resume" : "Start workout"}

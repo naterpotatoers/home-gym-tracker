@@ -18,7 +18,9 @@ import {
   Select,
   StepperInput,
   Textarea,
+  Tag,
 } from "@/components/ui";
+import { withoutKey } from "@/lib/row-keys";
 import { MuscleCoverageBars } from "@/components/muscle-coverage";
 import { MuscleGroupLegend } from "@/components/muscle-group-legend";
 import { deleteRoutine, duplicateRoutine, saveRoutine } from "@/lib/actions/routines";
@@ -48,11 +50,6 @@ type EditorRow = RoutineExercise & { rowKey: string };
 
 function withKey(row: RoutineExercise): EditorRow {
   return { ...row, rowKey: newId("row") };
-}
-
-function withoutKey({ rowKey, ...row }: EditorRow): RoutineExercise {
-  void rowKey;
-  return row;
 }
 
 /** The exercise's primary muscle-group color — the same hue its dot wears in
@@ -427,9 +424,7 @@ export function RoutineEditor({
                     <span className="text-sm font-semibold">{name}</span>
                     <ModalityChip modalityId={row.modalityId} />
                     {row.supersetGroup && (
-                      <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold text-accent-text">
-                        superset {row.supersetGroup}
-                      </span>
+                      <Tag tone="accent">superset {row.supersetGroup}</Tag>
                     )}
                     <span className="font-mono text-xs text-muted">
                       {rxLabel(row, isBike)}
@@ -550,7 +545,7 @@ export function RoutineEditor({
       <button
         type="button"
         onClick={() => setCoverageOpen(true)}
-        className="fixed bottom-20 right-4 z-40 inline-flex min-h-11 items-center gap-2 rounded-full bg-accent-strong px-4 text-sm font-semibold text-accent-fg shadow-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 md:bottom-6"
+        className={`fixed bottom-20 right-4 z-40 inline-flex min-h-11 items-center gap-2 rounded-full bg-accent-strong px-4 text-sm font-semibold text-accent-fg shadow-lg hover:opacity-90 ${FOCUS_RING} md:bottom-6`}
       >
         Coverage
       </button>

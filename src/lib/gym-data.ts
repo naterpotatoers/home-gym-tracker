@@ -119,6 +119,15 @@ export function buildGymData(tables: GymTables): GymData {
   };
 }
 
+/** The date of the session a set belongs to — "" for a set whose session
+ *  isn't loaded, which sorts before every real date. */
+export function setDate(
+  data: Pick<GymData, "sessionById">,
+  set: Pick<SetLog, "sessionId">,
+): string {
+  return data.sessionById.get(set.sessionId)?.date ?? "";
+}
+
 /** A client's active program assignment — at most one (the assign action
  *  completes the others, and the DB enforces it with a partial unique index). */
 export function activeAssignment(data: GymData, clientId: string): Assignment | undefined {

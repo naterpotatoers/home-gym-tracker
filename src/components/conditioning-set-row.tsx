@@ -10,7 +10,6 @@ import {
   conditioningOf,
   effortLabel,
   feetToMiles,
-  lastRideLabel,
   milesToFeet,
   parseIntervalScheme,
   pieceLabel,
@@ -19,10 +18,9 @@ import {
   targetLabel,
   targetResult,
   TARGET_RESULT_LABELS,
-  vsLastLabel,
-  type BikePast,
   type TargetResult,
 } from "@/lib/conditioning";
+import { lastRideLabel, vsLastLabel, type BikePast } from "@/lib/conditioning-history";
 import { conditioningSetLabel } from "@/lib/session-labels";
 import type { ConditioningLog, SetLog } from "@/lib/types";
 import { WARMUP_EFFORT } from "@/lib/warmup";
@@ -135,7 +133,7 @@ export function ConditioningSetRow({
           aria-label={`Edit piece ${set.setNumber}: ${conditioningSetLabel(set)}`}
           // Wraps rather than truncating: in a 3-across board card the readout
           // is the part that matters.
-          className="flex min-h-9 min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-3 gap-y-0.5 rounded-md px-1 py-1 text-left font-mono text-sm hover:bg-current/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 pointer-coarse:min-h-11"
+          className={`flex min-h-9 min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-3 gap-y-0.5 rounded-md px-1 py-1 text-left font-mono text-sm hover:bg-current/5 ${FOCUS_RING} pointer-coarse:min-h-11`}
         >
           <span className="min-w-0">{compactText}</span>
           {result && <ResultLabel result={result} />}
@@ -273,7 +271,7 @@ export function ConditioningSetRow({
               setRelog(false);
             }}
             disabled={logDisabled}
-            className="min-h-12 flex-1 cursor-pointer rounded-md bg-accent-warm px-3 text-base font-bold tracking-wide text-accent-warm-fg hover:bg-accent-warm-strong disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className={`min-h-12 flex-1 cursor-pointer rounded-md bg-accent-warm px-3 text-base font-bold tracking-wide text-accent-warm-fg hover:bg-accent-warm-strong disabled:opacity-50 ${FOCUS_RING} focus-visible:ring-offset-2 focus-visible:ring-offset-background`}
           >
             LOG
           </button>

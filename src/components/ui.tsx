@@ -233,7 +233,7 @@ export type ButtonVariant = keyof typeof buttonVariant;
 
 const buttonBase =
   "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md font-semibold " +
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 " +
+  `${FOCUS_RING} ` +
   "focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
   "disabled:opacity-50 disabled:pointer-events-none";
 
@@ -522,6 +522,38 @@ export function ErrorText({ children }: { children: React.ReactNode }) {
   // painted.
   return (
     <span role="alert" className="text-xs font-semibold text-danger-text">
+      {children}
+    </span>
+  );
+}
+
+const TAG_TONE = {
+  neutral: "bg-current/10",
+  accent: "bg-accent-soft text-accent-text",
+  success: "bg-success/15 text-success-text",
+  warning: "bg-warning/15 text-warning-text",
+} as const;
+
+/** A small bold tag on a light fill — "warm-up", "superset", "PR", a stall.
+ *  Tags are the one place a tinted fill is allowed (never selection or
+ *  state); the word carries the meaning, the tone only reinforces it. */
+export function Tag({
+  tone = "neutral",
+  size = "xs",
+  title,
+  children,
+}: {
+  tone?: keyof typeof TAG_TONE;
+  /** xs = 11px (beside a heading), sm = 12px (beside mono numbers). */
+  size?: "xs" | "sm";
+  title?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <span
+      title={title}
+      className={`rounded px-1.5 py-0.5 font-semibold ${size === "xs" ? "text-[11px]" : "text-xs"} ${TAG_TONE[tone]}`}
+    >
       {children}
     </span>
   );

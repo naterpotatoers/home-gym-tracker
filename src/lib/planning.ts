@@ -1,12 +1,8 @@
-import {
-  conditioningTarget,
-  EMPTY_CONDITIONING,
-  EMPTY_TARGET,
-  pieceSeconds,
-} from "./conditioning";
+import { EMPTY_CONDITIONING, EMPTY_TARGET, pieceSeconds } from "./conditioning";
+import { conditioningTarget } from "./conditioning-history";
 import { ankleWeights, dumbbells } from "./data/equipment";
 import { groupBy } from "./exercise-catalog";
-import { activeAssignment, type GymData } from "./gym-data";
+import { activeAssignment, setDate, type GymData } from "./gym-data";
 import { newId } from "./ids";
 import { nearestLoadableWeight, weightStep } from "./loading";
 import {
@@ -151,7 +147,7 @@ export function smartPrefill(
     const factor = effectiveLoadFactor(data, clientId, rx.exerciseId, modalityId).factor;
     if (factor === null || factor <= 0) continue;
     const lastDate = sets.reduce((max, s) => {
-      const d = data.sessionById.get(s.sessionId)?.date ?? "";
+      const d = setDate(data, s);
       return d > max ? d : max;
     }, "");
     if (!source || lastDate > source.lastDate) source = { e1rm, factor, lastDate };

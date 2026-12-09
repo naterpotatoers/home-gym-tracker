@@ -13,7 +13,7 @@ import { useSetEditor } from "@/components/use-set-editor";
 import { useWakeLock } from "@/components/use-wake-lock";
 import { discardSession, finishSession } from "@/lib/actions/workout";
 import type { FinisherOption } from "@/lib/care";
-import type { BikePast } from "@/lib/conditioning";
+import type { BikePast } from "@/lib/conditioning-history";
 import type { ExerciseCatalog } from "@/lib/exercise-catalog";
 import type { VariantSessionSummary } from "@/lib/progress";
 import type { StallHint } from "@/lib/progression";

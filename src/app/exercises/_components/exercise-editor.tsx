@@ -19,6 +19,7 @@ import {
   summaryClass,
   toggleChipClass,
 } from "@/components/ui";
+import { withoutKey } from "@/lib/row-keys";
 import { deleteExercise, saveExercise } from "@/lib/actions/exercises";
 import { equipment } from "@/lib/data/equipment";
 import { modalities } from "@/lib/data/modalities";
@@ -61,11 +62,6 @@ import { useUnsavedGuard } from "./unsaved-guard";
  *  "Advanced" collapsed). Stripped before snapshot and save. */
 type ScoreRow = { rowKey: string; muscleId: MuscleId; role: ScoreRole };
 type VariantRow = Omit<ExerciseModality, "exerciseId"> & { rowKey: string };
-
-function withoutKey<T extends { rowKey: string }>({ rowKey, ...row }: T): Omit<T, "rowKey"> {
-  void rowKey;
-  return row;
-}
 
 function toScoreRows(scores: readonly ExerciseMuscleScore[]): ScoreRow[] {
   return scores.map((s) => ({

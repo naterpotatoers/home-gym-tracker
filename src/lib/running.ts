@@ -1,4 +1,4 @@
-import { conditioningPieceDates } from "./conditioning";
+import { conditioningPieceDates } from "./conditioning-history";
 import { groupBy } from "./exercise-catalog";
 import { plural } from "./format";
 import type { GymData } from "./gym-data";

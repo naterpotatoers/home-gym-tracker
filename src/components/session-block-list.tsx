@@ -8,9 +8,9 @@ import { ModalityChip } from "@/components/modality-chip";
 import { OverflowMenu } from "@/components/overflow-menu";
 import { ConditioningSetRow } from "@/components/conditioning-set-row";
 import { SetRow } from "@/components/set-row";
-import { Button, FOCUS_RING } from "@/components/ui";
+import { Button, FOCUS_RING, Tag } from "@/components/ui";
 import type { SessionFlow, SetEditor } from "@/components/use-session-flow";
-import { lastComparable, type BikePast } from "@/lib/conditioning";
+import { lastComparable, type BikePast } from "@/lib/conditioning-history";
 import { exerciseLookup, variantKey, type ExerciseCatalog } from "@/lib/exercise-catalog";
 import { variantOf } from "@/lib/modality";
 import { mmss, shortDayLabel } from "@/lib/periods";
@@ -244,21 +244,16 @@ function SessionBlock({
   const tags = (
     <>
       {isWarmup && (
-        <span className="rounded bg-current/10 px-1.5 py-0.5 text-[11px] font-semibold">warm-up</span>
+        <Tag>warm-up</Tag>
       )}
       {stallChip && (
-        <span
-          title={stallChip.title}
-          className="rounded bg-warning/15 px-1.5 py-0.5 text-[11px] font-semibold text-warning-text"
-        >
+        <Tag tone="warning" title={stallChip.title}>
           <span aria-hidden>{stallChip.text}</span>
           <span className="sr-only">{stallChip.title}</span>
-        </span>
+        </Tag>
       )}
       {superset.starts && (
-        <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold text-accent-text">
-          superset
-        </span>
+        <Tag tone="accent">superset</Tag>
       )}
     </>
   );

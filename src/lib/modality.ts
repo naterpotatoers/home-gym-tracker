@@ -2,6 +2,7 @@ import { bandById, dumbbells } from "./data/equipment";
 import { BASELINE_MODALITY_ID, modalityById } from "./data/modalities";
 import { exerciseLookup, isStrengthPattern, type ExerciseCatalog } from "./exercise-catalog";
 import type { GymData } from "./gym-data";
+import { clamp } from "./math";
 import type {
   ClientId,
   ExerciseId,
@@ -348,10 +349,6 @@ export function effectiveLoadFactor(
     return { ...derived, factor: derived.seed ?? derived.factor };
   }
   return derived;
-}
-
-function clamp(n: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, n));
 }
 
 

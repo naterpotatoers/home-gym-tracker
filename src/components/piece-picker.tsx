@@ -10,6 +10,7 @@ import {
   schemeSeconds,
   type IntervalScheme,
 } from "@/lib/conditioning";
+import { clamp } from "@/lib/math";
 import { mmss } from "@/lib/periods";
 
 const STEADY = "steady";
@@ -75,9 +76,9 @@ export function PiecePicker({
     const next = { ...(parsed ?? CUSTOM_START), ...changes };
     onChange({
       intervalScheme: formatIntervalScheme({
-        rounds: clamp(next.rounds, 1, 99),
-        workSeconds: clamp(next.workSeconds, 1, 999),
-        restSeconds: clamp(next.restSeconds, 0, 999),
+        rounds: whole(next.rounds, 1, 99),
+        workSeconds: whole(next.workSeconds, 1, 999),
+        restSeconds: whole(next.restSeconds, 0, 999),
       }),
       steadySeconds: null,
     });
@@ -140,4 +141,5 @@ export function PiecePicker({
   );
 }
 
-const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(n)));
+/** A whole number of rounds or seconds inside the field's range. */
+const whole = (n: number, min: number, max: number) => clamp(Math.round(n), min, max);

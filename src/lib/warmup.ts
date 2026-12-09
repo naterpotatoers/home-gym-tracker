@@ -8,8 +8,8 @@ import {
   rollForward,
   schemeSeconds,
   targetOf,
-  warmupPieces,
 } from "./conditioning";
+import { warmupPieces } from "./conditioning-history";
 import { re } from "./data/routine-builder";
 import { isStrengthPattern } from "./exercise-catalog";
 import type { GymData } from "./gym-data";

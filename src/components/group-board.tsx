@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { GroupPersonCard } from "@/components/group-person-card";
-import { BackLink, chipClass, ColorDot } from "@/components/ui";
+import { BackLink, chipClass, ColorDot, FOCUS_RING } from "@/components/ui";
 import { useSessionClock } from "@/components/use-session-clock";
 import { useWakeLock } from "@/components/use-wake-lock";
 import type { ExerciseCatalog } from "@/lib/exercise-catalog";
@@ -90,7 +90,7 @@ export function GroupBoard({
         {allDone && (
           <Link
             href="/"
-            className="ml-auto inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+            className={`ml-auto inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold underline underline-offset-2 ${FOCUS_RING}`}
           >
             Done — back to workout
           </Link>

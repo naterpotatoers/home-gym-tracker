@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import React, { useMemo, useState } from "react";
-import { TableScroll } from "@/components/ui";
+import { FOCUS_RING, TableScroll } from "@/components/ui";
 
 export type SortableColumn = {
   key: string;
@@ -94,7 +94,7 @@ export function SortableTable({
                   <button
                     type="button"
                     onClick={() => cycle(col.key)}
-                    className={`flex ${dense ? "min-h-9 pointer-coarse:min-h-11" : "min-h-11"} w-full cursor-pointer items-center gap-1 py-1 pr-3 text-xs font-semibold uppercase tracking-wide hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${
+                    className={`flex ${dense ? "min-h-9 pointer-coarse:min-h-11" : "min-h-11"} w-full cursor-pointer items-center gap-1 py-1 pr-3 text-xs font-semibold uppercase tracking-wide hover:text-foreground ${FOCUS_RING} ${
                       col.numeric ? "justify-end text-right" : ""
                     } ${active ? "text-accent-text" : "text-muted"}`}
                   >

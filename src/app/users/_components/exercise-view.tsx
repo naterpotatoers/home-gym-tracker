@@ -1,7 +1,7 @@
 import { setLoad } from "@/lib/modality";
 import Link from "next/link";
 import { ProgressChart } from "@/components/progress-chart";
-import { Caret, Note, summaryClass } from "@/components/ui";
+import { Caret, FOCUS_RING, Note, summaryClass, Tag } from "@/components/ui";
 import { modalityById } from "@/lib/data/modalities";
 import type { GymData } from "@/lib/gym-data";
 import type { ChartPoint } from "@/lib/meters";
@@ -69,16 +69,16 @@ export function LiftHistory({
         <li key={p.sessionId} className="flex items-start gap-3 py-1.5">
           <Link
             href={`/workout/session/${p.sessionId}`}
-            className="inline-flex min-h-9 w-16 shrink-0 items-center rounded-sm text-xs text-accent-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 pointer-coarse:min-h-11"
+            className={`inline-flex min-h-9 w-16 shrink-0 items-center rounded-sm text-xs text-accent-text hover:underline ${FOCUS_RING} pointer-coarse:min-h-11`}
           >
             {shortDayLabel(p.date)}
           </Link>
           <span className="flex min-h-9 flex-1 flex-wrap items-center gap-1 pointer-coarse:min-h-11">
             <SetChips sets={p.sets} />
             {best?.sessionId === p.sessionId && (
-              <span className="rounded bg-success/15 px-1.5 py-0.5 text-xs font-semibold text-success-text">
+              <Tag tone="success" size="sm">
                 best
-              </span>
+              </Tag>
             )}
           </span>
         </li>

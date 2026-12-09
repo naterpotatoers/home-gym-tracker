@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PlayIcon } from "@/components/icons";
-import { Chip, PageShell } from "@/components/ui";
+import { Chip, FOCUS_RING, PageShell } from "@/components/ui";
 import { WorkoutLauncher } from "@/components/workout-launcher";
 import { launcherRows } from "@/lib/launcher";
 import { loadGymData } from "@/lib/db/snapshot";
@@ -34,7 +34,7 @@ export default async function Home() {
               <li key={date}>
                 <Link
                   href={`/workout/group/board?s=${sessionIds.join(",")}`}
-                  className="flex min-h-11 flex-wrap items-center gap-2 rounded-xl border border-accent px-4 py-3 text-sm hover:bg-current/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+                  className={`flex min-h-11 flex-wrap items-center gap-2 rounded-xl border border-accent px-4 py-3 text-sm hover:bg-current/5 ${FOCUS_RING}`}
                 >
                   <PlayIcon size={16} />
                   <span className="font-semibold text-accent-text">Resume group board</span>

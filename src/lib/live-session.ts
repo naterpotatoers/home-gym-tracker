@@ -1,5 +1,5 @@
 import { finisherOptions, type FinisherOption } from "./care";
-import { bikePast, type BikePast } from "./conditioning";
+import { bikePast, type BikePast } from "./conditioning-history";
 import { variantKey } from "./exercise-catalog";
 import type { GymData } from "./gym-data";
 import { recentVariantHistory, type VariantSessionSummary } from "./progress";

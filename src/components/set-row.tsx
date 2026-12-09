@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { OverflowMenu } from "@/components/overflow-menu";
 import { TrashIcon } from "@/components/icons";
-import { Select, StepperInput } from "@/components/ui";
+import { FOCUS_RING, Select, StepperInput } from "@/components/ui";
 import { ankleWeights, bands } from "@/lib/data/equipment";
 import { describePlates, platesFor, weightStep } from "@/lib/loading";
 import { loadLabel } from "@/lib/session-labels";
@@ -117,7 +117,7 @@ export function SetRow({
           type="button"
           onClick={onActivate}
           aria-label={`Edit set ${set.setNumber}: ${summary(set, timed, distance)}`}
-          className="flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md px-1 text-left font-mono text-sm hover:bg-current/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 pointer-coarse:min-h-11"
+          className={`flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md px-1 text-left font-mono text-sm hover:bg-current/5 ${FOCUS_RING} pointer-coarse:min-h-11`}
         >
           <span className="truncate">{summary(set, timed, distance)}</span>
           {set.rir !== null && (
@@ -184,7 +184,7 @@ export function SetRow({
       ) : set.modalityId === "ankle_weight" ? (
         // Fixed pairs: pick the one strapped on (one per ankle). "none" →
         // logged as the bodyweight variant (completeAsBodyweight).
-        <Captioned caption="lb / ankle">
+        <UnitCaption caption="lb / ankle">
           <Select
             size={controlSize}
             value={set.weightLbs === null ? "" : String(set.weightLbs)}
@@ -200,9 +200,9 @@ export function SetRow({
               </option>
             ))}
           </Select>
-        </Captioned>
+        </UnitCaption>
       ) : set.modalityId === "bodyweight" ? (
-        <Captioned caption="BW + lb">
+        <UnitCaption caption="BW + lb">
           <StepperInput
             size={controlSize}
             step={step ?? 2.5}
@@ -212,9 +212,9 @@ export function SetRow({
             className={`w-14 ${FILL_INPUT}`}
             wrapperClassName={FILL_WRAPPER}
           />
-        </Captioned>
+        </UnitCaption>
       ) : (
-        <Captioned
+        <UnitCaption
           caption={`lb${set.modalityId === "dumbbell" ? " ea" : ""}${
             plateHint ? ` · ${plateHint}` : ""
           }`}
@@ -228,12 +228,12 @@ export function SetRow({
             className={`w-14 ${FILL_INPUT}`}
             wrapperClassName={FILL_WRAPPER}
           />
-        </Captioned>
+        </UnitCaption>
       )}
 
       {/* Metric */}
       {timed ? (
-        <Captioned caption="sec">
+        <UnitCaption caption="sec">
           <StepperInput
             size={controlSize}
             step={5}
@@ -243,9 +243,9 @@ export function SetRow({
             className={`w-12 ${FILL_INPUT}`}
             wrapperClassName={FILL_WRAPPER}
           />
-        </Captioned>
+        </UnitCaption>
       ) : distance ? (
-        <Captioned caption="ft">
+        <UnitCaption caption="ft">
           <StepperInput
             size={controlSize}
             step={10}
@@ -255,9 +255,9 @@ export function SetRow({
             className={`w-14 ${FILL_INPUT}`}
             wrapperClassName={FILL_WRAPPER}
           />
-        </Captioned>
+        </UnitCaption>
       ) : (
-        <Captioned caption={`reps${set.unilateralMode !== "bilateral" ? "/side" : ""}`}>
+        <UnitCaption caption={`reps${set.unilateralMode !== "bilateral" ? "/side" : ""}`}>
           <StepperInput
             size={controlSize}
             value={set.reps}
@@ -266,7 +266,7 @@ export function SetRow({
             className={`w-11 ${FILL_INPUT}`}
             wrapperClassName={FILL_WRAPPER}
           />
-        </Captioned>
+        </UnitCaption>
       )}
 
       {/* LOG + ⋯ — the rest of the line, or a line of their own when narrow */}
@@ -284,7 +284,7 @@ export function SetRow({
             }}
             disabled={logDisabled}
             // The one FILLED button on the screen — logging a set is the action.
-            className="min-h-11 min-w-16 flex-1 cursor-pointer @min-[27rem]:max-w-48 rounded-md bg-accent-warm px-3 text-base font-bold tracking-wide text-accent-warm-fg hover:bg-accent-warm-strong disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className={`min-h-11 min-w-16 flex-1 cursor-pointer @min-[27rem]:max-w-48 rounded-md bg-accent-warm px-3 text-base font-bold tracking-wide text-accent-warm-fg hover:bg-accent-warm-strong disabled:opacity-50 ${FOCUS_RING} focus-visible:ring-offset-2 focus-visible:ring-offset-background`}
           >
             LOG
           </button>
@@ -302,7 +302,7 @@ const FILL_INPUT = "@max-[27rem]:w-0 @max-[27rem]:flex-1 @max-[27rem]:px-1 @max-
 
 /** A stepper with its unit as a small caption underneath, so units never
  *  cost width on the line. */
-function Captioned({ caption, children }: { caption: string; children: React.ReactNode }) {
+function UnitCaption({ caption, children }: { caption: string; children: React.ReactNode }) {
   return (
     <span className="flex min-w-0 flex-col items-center">
       {children}

@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { CalendarIcon, CheckIcon, PlayIcon } from "@/components/icons";
-import { Button, Checkbox, ColorDot, Select } from "@/components/ui";
+import { Button, Checkbox, ColorDot, FOCUS_RING, Select } from "@/components/ui";
 import { startGroupFromForm } from "@/lib/actions/group";
 import { restartAssignment, updateAssignmentStatus } from "@/lib/actions/programs";
 import { errorMessage } from "@/lib/format";
@@ -102,7 +102,7 @@ export function WorkoutLauncher({ rows }: { rows: LauncherRow[] }) {
                 </Select>
                 <Link
                   href={`/workout/${row.clientId}`}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-xs text-muted hover:bg-current/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-xs text-muted hover:bg-current/5 hover:text-foreground ${FOCUS_RING}`}
                 >
                   <CalendarIcon size={14} /> Program
                 </Link>
@@ -201,7 +201,7 @@ function ProgramFinished({
         </Button>
         <Link
           href="/programs"
-          className="inline-flex min-h-9 items-center rounded-md px-2 text-sm text-accent-text underline-offset-2 hover:underline pointer-coarse:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+          className={`inline-flex min-h-9 items-center rounded-md px-2 text-sm text-accent-text underline-offset-2 hover:underline pointer-coarse:min-h-11 ${FOCUS_RING}`}
         >
           Pick another
         </Link>

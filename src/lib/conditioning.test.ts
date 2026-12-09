@@ -1,14 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  bikePast,
   bumpTarget,
-  conditioningPieceDates,
-  conditioningSummaries,
-  conditioningTarget,
   EMPTY_CONDITIONING,
   formatIntervalScheme,
-  lastComparable,
-  lastRideLabel,
   milesToFeet,
   parseIntervalScheme,
   pieceLabel,
@@ -17,10 +11,18 @@ import {
   schemeSeconds,
   targetLabel,
   targetResult,
+} from "./conditioning";
+import {
+  bikePast,
+  conditioningPieceDates,
+  conditioningSummaries,
+  conditioningTarget,
+  lastComparable,
+  lastRideLabel,
   vsLastLabel,
   warmupFitnessLine,
   warmupSummary,
-} from "./conditioning";
+} from "./conditioning-history";
 import { seedSnapshot } from "./data/seed-snapshot";
 import { buildGymData } from "./gym-data";
 import { effectiveScores, setLoad } from "./modality";
