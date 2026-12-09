@@ -365,16 +365,6 @@ export function rowToAssignment(r: AssignmentRow): Assignment {
   };
 }
 
-export function assignmentToRow(a: Assignment): AssignmentRow {
-  return {
-    id: a.id,
-    program_id: a.programId,
-    client_id: a.clientId,
-    start_date: a.startDate,
-    status: a.status,
-  };
-}
-
 export function rowToSession(r: SessionRow): Session {
   return {
     id: r.id,

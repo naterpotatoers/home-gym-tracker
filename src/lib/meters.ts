@@ -15,8 +15,7 @@ export type MeterRow = {
 
 export type MeterGroup = { groupId: string; label: string; rows: MeterRow[] };
 
-/** One point on a progress/weight chart. `sessionId` is the React key slot —
- *  weigh-in points put their weigh-in id there. */
+/** One point on a progress chart. `sessionId` doubles as the React key. */
 export type ChartPoint = {
   date: string;
   y: number;

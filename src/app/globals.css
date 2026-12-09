@@ -33,7 +33,6 @@
   --accent-warm-strong: #c2410c;
   --accent-warm-fg: #ffffff;
   --accent-warm-text: #9a3412;
-  --accent-warm-soft: color-mix(in oklab, var(--accent-warm) 12%, var(--surface));
 
   --success: #0ca30c;
   --warning: #c98500;
@@ -121,7 +120,6 @@
   --color-accent-warm-strong: var(--accent-warm-strong);
   --color-accent-warm-fg: var(--accent-warm-fg);
   --color-accent-warm-text: var(--accent-warm-text);
-  --color-accent-warm-soft: var(--accent-warm-soft);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);

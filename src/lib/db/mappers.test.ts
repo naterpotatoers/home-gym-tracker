@@ -11,7 +11,6 @@ import { assignments, programDays, programs, routines } from "../data/programs";
 import { sessions, setLogs } from "../data/sessions";
 import type { FoodLog, Run } from "../types";
 import {
-  assignmentToRow,
   clientToRow,
   exerciseModalityToRow,
   exerciseModalityToRpcRow,
@@ -82,7 +81,16 @@ describe("mapper round-trips (row ↔ type symmetry)", () => {
       expect(rowToProgramDay(programDayToRow(d))).toEqual(d);
     }
     for (const a of assignments) {
-      expect(rowToAssignment(assignmentToRow(a))).toEqual(a);
+      // Assignments are written by the assign_program function, so only the
+      // read direction has a mapper.
+      const row = {
+        id: a.id,
+        program_id: a.programId,
+        client_id: a.clientId,
+        start_date: a.startDate,
+        status: a.status,
+      };
+      expect(rowToAssignment(row)).toEqual(a);
     }
   });
 

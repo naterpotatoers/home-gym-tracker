@@ -29,10 +29,6 @@ export class Block {
     return this.root.getByRole("spinbutton", { name: "weight", exact: true });
   }
 
-  get reps() {
-    return this.root.getByRole("spinbutton", { name: "reps", exact: true });
-  }
-
   get targetWatts() {
     return this.root.getByRole("spinbutton", { name: "target watts", exact: true });
   }

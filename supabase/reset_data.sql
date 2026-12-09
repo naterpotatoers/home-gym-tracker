@@ -18,7 +18,7 @@ truncate table set_logs, sessions, assignments;
 -- ---------------------------------------------------------------------------
 -- 3. OPTIONAL: also wipe weigh-ins. Bodyweight drives bodyweight-exercise
 --    e1RMs, BW+added prefills, and dumbbell-weighted pull-up loads, so log a
---    fresh weigh-in per person afterwards (People › Tracking).
+--    fresh weigh-in per person afterwards (Clients › Log).
 -- ---------------------------------------------------------------------------
 -- truncate table weigh_ins;
 

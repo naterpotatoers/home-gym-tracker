@@ -5,8 +5,7 @@ import type { MeterGroup } from "@/lib/meters";
  * Shared status-colored muscle meters — the routine/program coverage bars
  * (client + server). Status color is never the only encoding: the text label
  * and legend always accompany it (red/green colorblind safety). Ordinal
- * (band) work never renders as length in a pounds bar — the body heat map
- * owns that hatched treatment.
+ * (band) work never renders as length in a pounds bar.
  */
 
 const FILL: Record<CoverageStatus, string> = {

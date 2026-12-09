@@ -187,8 +187,8 @@ export default async function UsersPage({
                         ))}
                     </ul>
                     <Note>
-                      Bodyweight drives bodyweight-exercise e1RMs and the ×BW
-                      comparison column — keep it fresh-ish.
+                      Bodyweight drives bodyweight-exercise e1RMs and
+                      assisted / weighted pull-up loads — keep it fresh-ish.
                     </Note>
                   </Card>
                 )}

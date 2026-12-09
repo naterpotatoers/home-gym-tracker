@@ -7,8 +7,8 @@
 --   2. Replaces save_exercise with a version that also saves cues (the old
 --      3-argument one is dropped, so a stale call fails loudly instead of
 --      silently dropping cues).
---   3. Adds fill_exercise_cues, used by /exercises "Fill cues" to load the
---      built-in cues into exercises that have none yet.
+--   3. Adds fill_exercise_cues. Nothing calls it any more (the "Fill cues"
+--      button is gone); 2026-12-08-drop-fill-exercise-cues.sql removes it.
 
 -- ---------------------------------------------------------------------------
 -- 1. Column

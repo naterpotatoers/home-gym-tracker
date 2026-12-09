@@ -39,9 +39,6 @@ export const BIKE_WARMUP_RX: RoutineExercise = re("__warmup", 0, "echo_bike", "c
   conditioning: { intervalScheme: DEFAULT_WARMUP_SCHEME, targetWatts: null, targetRpm: null },
 });
 
-/** A first warm-up's length in minutes (4 — the 20/10 ×8 preset). */
-export const WARMUP_MINUTES = (BIKE_WARMUP_RX.durationSeconds ?? 0) / 60;
-
 /**
  * This person's next warm-up: their last one's piece (scheme, or a steady
  * piece's length) and target. A steady target is bumped once after two hits

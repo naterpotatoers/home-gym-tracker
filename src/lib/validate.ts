@@ -73,9 +73,9 @@ export function isSessionCondition(value: string): value is SessionCondition {
 }
 
 // Closed TS enums with no data file — literal arrays, kept in sync with
-// types.ts by their type annotations. The arrays are exported for UIs that
-// render one control per member (the guards derive from the same values, so
-// pickers and validation can't drift apart).
+// types.ts by their type annotations. BAND_ROLES and UNILATERAL_MODES are
+// exported for UIs that render one control per member; pattern and metric
+// pickers use PATTERN_ORDER / METRIC_ORDER (exercise-catalog.ts).
 const movementPatterns: readonly MovementPattern[] = [
   "squat", "hinge", "lunge", "push_h", "push_v", "pull_h", "pull_v",
   "carry", "core", "isolation", "mobility", "conditioning",

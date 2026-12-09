@@ -13,8 +13,6 @@ import { normalizeSetLog } from "./validate";
  * is finished or discarded. One device runs a session, so the device's own
  * latest list is the truth. Pure helpers; the hook owns storage.
  */
-export type SetListSnapshot = { at: number; sets: SetLog[] };
-
 export const SNAPSHOT_PREFIX = "workout-pending-";
 
 /** Older snapshots are leftovers from an abandoned day, not unsaved work. */
