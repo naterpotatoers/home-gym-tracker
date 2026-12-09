@@ -11,13 +11,12 @@ import {
 } from "./api-model";
 import { seedSnapshot } from "./data/seed-snapshot";
 import {
-  exercisePayloadProblem,
-  normalizeExercisePayload,
   parseExercisePayloadBody,
   parseRoutineBody,
   parseRoutineRow,
   parseRowPatch,
-} from "./validate";
+} from "./api-bodies";
+import { exercisePayloadProblem, normalizeExercisePayload } from "./validate";
 
 const data = seedSnapshot();
 

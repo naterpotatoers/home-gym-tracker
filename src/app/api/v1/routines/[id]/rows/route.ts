@@ -1,7 +1,7 @@
 import { insertRow, newRow } from "@/lib/api-model";
 import { apiWrite, jsonBody } from "@/lib/api/handler";
 import { readRoutine, readRowVariant, saveRoutine } from "@/lib/ops/routines";
-import { parseNewRowBody } from "@/lib/validate";
+import { parseNewRowBody } from "@/lib/api-bodies";
 
 type Params = { id: string };
 

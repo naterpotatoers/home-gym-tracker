@@ -2,7 +2,7 @@ import { routineList } from "@/lib/api-model";
 import { apiRead, apiWrite, jsonBody } from "@/lib/api/handler";
 import { loadGymData } from "@/lib/db/snapshot";
 import { createRoutine } from "@/lib/ops/routines";
-import { parseRoutineBody } from "@/lib/validate";
+import { parseRoutineBody } from "@/lib/api-bodies";
 
 export const GET = apiRead(async () => routineList(await loadGymData()));
 

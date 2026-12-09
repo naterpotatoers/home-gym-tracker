@@ -1,7 +1,7 @@
 import { patchRow, rowIndex, swapsVariant } from "@/lib/api-model";
 import { apiWrite, jsonBody } from "@/lib/api/handler";
 import { readRoutine, readRowVariant, saveRoutine } from "@/lib/ops/routines";
-import { parsePositiveInt, parseRowPatch } from "@/lib/validate";
+import { parsePositiveInt, parseRowPatch } from "@/lib/api-bodies";
 
 type Params = { id: string; n: string };
 

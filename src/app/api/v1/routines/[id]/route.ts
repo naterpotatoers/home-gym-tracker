@@ -2,7 +2,7 @@ import { routineDetail } from "@/lib/api-model";
 import { apiRead, apiWrite, jsonBody } from "@/lib/api/handler";
 import { loadGymData } from "@/lib/db/snapshot";
 import { deleteRoutine, saveRoutine } from "@/lib/ops/routines";
-import { parseRoutineBody } from "@/lib/validate";
+import { parseRoutineBody } from "@/lib/api-bodies";
 
 type Params = { id: string };
 

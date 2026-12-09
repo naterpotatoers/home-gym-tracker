@@ -2,7 +2,7 @@ import { exerciseList } from "@/lib/api-model";
 import { apiRead, apiWrite, jsonBody } from "@/lib/api/handler";
 import { loadGymData } from "@/lib/db/snapshot";
 import { createExercise } from "@/lib/ops/exercises";
-import { parseNewExerciseBody } from "@/lib/validate";
+import { parseNewExerciseBody } from "@/lib/api-bodies";
 
 export const GET = apiRead(async () => exerciseList(await loadGymData()));
 

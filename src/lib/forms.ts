@@ -1,0 +1,107 @@
+import { CLIENT_COLORS } from "./data/clients";
+import type { ClientRow } from "./db/mappers";
+import { parseDuration } from "./periods";
+import { isRunKind } from "./running";
+import type { RunKind } from "./types";
+import { isExperienceLevel, isGoal, isIsoDate } from "./validate";
+
+// ---------------------------------------------------------------------------
+// Form parsing — pure, so the actions stay thin and the rules stay testable
+// ---------------------------------------------------------------------------
+
+/** What a server action reads a form through — FormData satisfies it. */
+export type FormFields = { get(name: string): FormDataEntryValue | null };
+
+/** The launcher's "Bike warm-up" checkbox (src/lib/warmup.ts). */
+export const BIKE_WARMUP_FIELD = "bike_warmup";
+
+/** Checked → "on"; an unchecked checkbox is simply absent from the form. */
+export function parseBikeWarmup(form: FormFields): boolean {
+  return form.get(BIKE_WARMUP_FIELD) === "on";
+}
+
+export type RunForm = {
+  date: string;
+  distanceMiles: number;
+  durationSeconds: number;
+  kind: RunKind;
+  notes: string;
+};
+
+/** The hand-log run form: miles + moving time ("42:07" / "1:05:20"); pace is
+ *  derived, never stored. */
+export function parseRunForm(form: FormFields): RunForm | { error: string } {
+  const text = (name: string) => String(form.get(name) ?? "").trim();
+  const date = text("date");
+  const miles = Number(text("miles"));
+  const durationSeconds = parseDuration(text("time"));
+  const kind = text("kind") || "easy";
+  if (!isIsoDate(date)) return { error: "Pick a valid date." };
+  if (!Number.isFinite(miles) || miles <= 0 || miles > 200) {
+    return { error: "Distance must be between 0 and 200 miles." };
+  }
+  if (durationSeconds === null || durationSeconds <= 0 || durationSeconds > 48 * 3600) {
+    return { error: "Time looks off — use 42:07 or 1:05:20." };
+  }
+  if (!isRunKind(kind)) return { error: "Pick a run type." };
+  return {
+    date,
+    distanceMiles: Math.round(miles * 100) / 100,
+    durationSeconds,
+    kind,
+    notes: text("notes"),
+  };
+}
+
+/** The editable profile columns, typed against ClientRow so the snake_case
+ *  keys can't drift from the mapper/schema. */
+export type ProfileRow = Pick<
+  ClientRow,
+  | "first_name"
+  | "date_of_birth"
+  | "height_inches"
+  | "experience_level"
+  | "goal"
+  | "color"
+  | "notes"
+>;
+
+const PRESET_COLORS = new Set<string>(CLIENT_COLORS.map((c) => c.hex));
+
+/** Validate the profile form. Returns a user-facing message instead of
+ *  throwing — the forms show it inline via useActionState. `currentColor`
+ *  (the person's stored color) stays valid even when it isn't a preset. */
+export function parseProfile(
+  form: FormFields,
+  currentColor: string | null = null,
+): ProfileRow | { error: string } {
+  const text = (name: string) => String(form.get(name) ?? "");
+  const firstName = text("firstName").trim();
+  const dateOfBirth = text("dateOfBirth");
+  const heightInches = Number(form.get("heightInches") ?? 0);
+  const experienceLevel = text("experienceLevel");
+  const goal = text("goal");
+  const color = text("color");
+  const notes = text("notes").trim();
+
+  if (!firstName) return { error: "A client needs a name." };
+  if (!isIsoDate(dateOfBirth)) return { error: "Pick a date of birth." };
+  if (!Number.isFinite(heightInches) || heightInches < 24 || heightInches > 96) {
+    return { error: "Height must be between 24 and 96 inches." };
+  }
+  if (!isExperienceLevel(experienceLevel)) return { error: "Pick an experience level." };
+  if (!isGoal(goal)) return { error: "Pick a goal." };
+  if (color !== "" && !PRESET_COLORS.has(color) && color !== currentColor) {
+    return { error: "Pick one of the preset colors." };
+  }
+
+  return {
+    first_name: firstName,
+    date_of_birth: dateOfBirth,
+    height_inches: heightInches,
+    experience_level: experienceLevel,
+    goal,
+    color: color || null,
+    notes,
+  };
+}

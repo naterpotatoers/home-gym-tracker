@@ -8,7 +8,7 @@ import { type Plan, parsePlanValue } from "../launcher";
 import type { ClientId, Session, SetLog } from "../types";
 import { insertSessions, revalidateAll } from "./_helpers";
 import { assertClientId } from "../db/guards";
-import { parseBikeWarmup } from "../validate";
+import { parseBikeWarmup } from "../forms";
 
 type GroupEntry = { clientId: ClientId; plan: Plan };
 

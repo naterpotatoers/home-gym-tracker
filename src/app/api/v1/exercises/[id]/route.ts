@@ -2,7 +2,7 @@ import { exerciseDetail } from "@/lib/api-model";
 import { apiRead, apiWrite, jsonBody } from "@/lib/api/handler";
 import { loadGymData } from "@/lib/db/snapshot";
 import { deleteExercise, saveExercise } from "@/lib/ops/exercises";
-import { parseExercisePayloadBody } from "@/lib/validate";
+import { parseExercisePayloadBody } from "@/lib/api-bodies";
 
 type Params = { id: string };
 

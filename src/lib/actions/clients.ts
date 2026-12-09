@@ -5,7 +5,7 @@ import { supabase } from "../db/client";
 import type { ClientRow } from "../db/mappers";
 import { slugId } from "../ids";
 import { localTodayIso } from "../periods";
-import { parseProfile } from "../validate";
+import { parseProfile } from "../forms";
 import type { FormResult } from "../form-result";
 import { assertNoRefs, revalidateAll, run, runMatched } from "./_helpers";
 

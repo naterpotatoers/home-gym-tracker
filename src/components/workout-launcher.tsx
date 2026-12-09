@@ -12,7 +12,7 @@ import { errorMessage } from "@/lib/format";
 import { discardSession } from "@/lib/actions/workout";
 import { type LauncherRow, startLabel, warmupApplies } from "@/lib/launcher";
 import { shortDayLabel } from "@/lib/periods";
-import { BIKE_WARMUP_FIELD } from "@/lib/validate";
+import { BIKE_WARMUP_FIELD } from "@/lib/forms";
 
 /** Consecutive runs of options sharing a group label, in order. */
 function grouped(options: LauncherRow["options"]) {

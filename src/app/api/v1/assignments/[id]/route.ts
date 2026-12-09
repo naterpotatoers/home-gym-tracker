@@ -1,6 +1,6 @@
 import { apiWrite, jsonBody } from "@/lib/api/handler";
 import { deleteAssignment, updateAssignmentStatus } from "@/lib/ops/programs";
-import { parseStringField } from "@/lib/validate";
+import { parseStringField } from "@/lib/api-bodies";
 
 type Params = { id: string };
 

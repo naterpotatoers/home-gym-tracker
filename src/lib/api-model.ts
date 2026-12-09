@@ -2,7 +2,8 @@ import type { GymData } from "./gym-data";
 import type { Variant } from "./queries";
 import { defaultPrescription } from "./set-templates";
 import type { RoutineExercise } from "./types";
-import { mergeConditioning, type ExercisePayload, type RoutineRowPatch } from "./validate";
+import { mergeConditioning, type RoutineRowPatch } from "./api-bodies";
+import type { ExercisePayload } from "./validate";
 
 /**
  * What the /api/v1 routes read and how they edit routine rows — pure and

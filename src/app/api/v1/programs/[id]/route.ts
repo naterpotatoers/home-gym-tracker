@@ -2,7 +2,7 @@ import { programDetail } from "@/lib/api-model";
 import { apiRead, apiWrite, jsonBody } from "@/lib/api/handler";
 import { loadGymData } from "@/lib/db/snapshot";
 import { deleteProgram, updateProgramInfo } from "@/lib/ops/programs";
-import { parseProgramInfoBody } from "@/lib/validate";
+import { parseProgramInfoBody } from "@/lib/api-bodies";
 
 type Params = { id: string };
 

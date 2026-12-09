@@ -1,6 +1,6 @@
 import { apiWrite, jsonBody } from "@/lib/api/handler";
 import { clearProgramDay, setProgramDay } from "@/lib/ops/programs";
-import { parsePositiveInt, parseStringField } from "@/lib/validate";
+import { parsePositiveInt, parseStringField } from "@/lib/api-bodies";
 
 type Params = { id: string; week: string; day: string };
 

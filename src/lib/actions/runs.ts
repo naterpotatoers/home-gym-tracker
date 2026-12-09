@@ -11,7 +11,7 @@ import { addDaysIso, localTodayIso, utcDay } from "../periods";
 import { isGarminRun, planRunSync, runFromActivity, runFromGarmin } from "../running";
 import { fetchRunActivities, stravaConfig } from "../strava";
 import type { Run } from "../types";
-import { parseRunForm } from "../validate";
+import { parseRunForm } from "../forms";
 import { revalidateAll, run, runMatched } from "./_helpers";
 
 const MISSING_TABLE =
