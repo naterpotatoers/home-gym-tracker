@@ -148,6 +148,9 @@ export function cursorOrder(ordered: readonly SetLog[], skipped: ReadonlySet<str
 type VariantFields = Pick<SetLog, "exerciseId" | "modalityId"> &
   Partial<Pick<SetLog, "isWarmup">>;
 
+/** A set as restAfterLog reads it: its variant, and where it is stored. */
+type RestFields = VariantFields & Pick<SetLog, "position">;
+
 /** Rest after a set with no prescription (an exercise added mid-session). */
 export const DEFAULT_REST_SECONDS = 90;
 
@@ -215,37 +218,131 @@ export function blockStall(
   return stalls[variantKey(block.exerciseId, block.modalityId)];
 }
 
-/** Where block `index` sits among adjacent blocks sharing a superset label
- *  (`labels` per block, matching performOrder, which only interleaves
- *  adjacent runs): in a run at all, and whether it starts one — where the
- *  "superset" tag goes. */
-export function supersetPosition(
-  labels: readonly (string | undefined)[],
+/** One superset as the live list and the routine editor draw it: items
+ *  `from`..`to` (inclusive), lettered A, B, C… in the order the runs appear. */
+export type SupersetRun = { from: number; to: number; letter: string };
+
+/**
+ * The supersets in a list, from each item's label (`labels[i]`, a block's or
+ * a routine row's): adjacent items sharing a label, two or more — the same
+ * runs performOrder interleaves. A lone label pairs with nothing, so it is no
+ * run. Letters come from run order, never the raw label ("core", a
+ * finisher's "r_abs:A"), so a session reads A1 A2 … B1 B2 like a program.
+ */
+export function supersetRuns(labels: readonly (string | null | undefined)[]): SupersetRun[] {
+  const runs: SupersetRun[] = [];
+  let i = 0;
+  while (i < labels.length) {
+    const label = labels[i];
+    let j = i + 1;
+    if (label) while (j < labels.length && labels[j] === label) j++;
+    if (label && j - i >= 2) {
+      runs.push({ from: i, to: j - 1, letter: SUPERSET_LETTERS[runs.length] ?? String(runs.length + 1) });
+    }
+    i = j;
+  }
+  return runs;
+}
+
+const SUPERSET_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+/** Item `index`'s place in its superset — letter and 1-based slot, "A2" —
+ *  or undefined when it isn't in one. */
+export function supersetSlot(
+  runs: readonly SupersetRun[],
   index: number,
-): { inSuperset: boolean; starts: boolean } {
-  const label = labels[index];
-  if (label === undefined) return { inSuperset: false, starts: false };
-  const prevSame = index > 0 && labels[index - 1] === label;
-  const nextSame = labels[index + 1] === label;
-  return { inSuperset: prevSame || nextSame, starts: nextSame && !prevSame };
+): { letter: string; n: number } | undefined {
+  const run = runs.find((r) => index >= r.from && index <= r.to);
+  return run && { letter: run.letter, n: index - run.from + 1 };
 }
 
 /**
- * Seconds of rest to start after logging `logged`, or null for none. No rest
- * inside a superset pair — the "rest" is the partner exercise; the
- * prescription's rest applies once the round hands back to a new exercise
- * (or the pair is done). `next` is where the cursor goes (undefined = none).
+ * Routine rows with every superset led by its member with the most sets (a
+ * 3-set exercise before a 2-set partner); ties and rows outside a superset
+ * keep their order. Applied wherever order is fixed — every routine write,
+ * a session built from a routine, a finisher appended — by prescribed sets,
+ * so a set added mid-workout never moves a block.
+ */
+export function leadWithMostSets<T extends Pick<RoutineExercise, "supersetGroup" | "sets">>(
+  rows: readonly T[],
+): T[] {
+  const out = [...rows];
+  for (const run of supersetRuns(rows.map((r) => r.supersetGroup))) {
+    // Array.prototype.sort is stable: equal set counts keep their order.
+    const members = out.slice(run.from, run.to + 1).sort((a, b) => b.sets - a.sets);
+    out.splice(run.from, members.length, ...members);
+  }
+  return out;
+}
+
+/**
+ * Where a superset stands, for its label: the round the current set is in
+ * (its set number within its own exercise — rounds interleave by set) out of
+ * the longest member's sets; `round` null when the current set is elsewhere.
+ */
+export function supersetRound(
+  members: readonly Pick<Block, "sets">[],
+  currentId: string | undefined,
+): { round: number | null; rounds: number; done: boolean } {
+  const rounds = Math.max(0, ...members.map((b) => b.sets.length));
+  const done = members.every((b) => b.sets.every((s) => s.completed));
+  for (const block of members) {
+    const at = block.sets.findIndex((s) => s.id === currentId);
+    if (at >= 0) return { round: at + 1, rounds, done };
+  }
+  return { round: null, rounds, done };
+}
+
+/** What LOG on the current set leads to inside its superset (supersetCue). */
+export type SupersetCue =
+  /** On to a later member of this round, no rest between (restAfterLog). */
+  | { kind: "partner"; blockIndex: number }
+  /** Back to an earlier member: the round is over — rest, then `round`. */
+  | { kind: "round"; round: number };
+
+/**
+ * Where LOG on the current set goes inside its superset: a later partner in
+ * the same round (no rest), or back round to an earlier member after the
+ * round's rest. Null when the next set is the same exercise (its partner is
+ * done or skipped), outside the superset, or there is none.
+ */
+export function supersetCue(
+  runs: readonly SupersetRun[],
+  blocks: readonly Pick<Block, "sets">[],
+  currentId: string | undefined,
+  nextId: string | null | undefined,
+): SupersetCue | null {
+  if (!currentId || !nextId) return null;
+  const blockOf = (id: string) => blocks.findIndex((b) => b.sets.some((s) => s.id === id));
+  const from = blockOf(currentId);
+  const to = blockOf(nextId);
+  if (from < 0 || to < 0 || from === to) return null;
+  const run = runs.find((r) => from >= r.from && from <= r.to);
+  if (!run || to < run.from || to > run.to) return null;
+  if (to > from) return { kind: "partner", blockIndex: to };
+  return { kind: "round", round: blocks[to].sets.findIndex((s) => s.id === nextId) + 1 };
+}
+
+/**
+ * Seconds of rest to start after logging `logged`, or null for none. A
+ * superset runs like one in a gym: no rest between its exercises, the
+ * logged row's rest once the round is done. Members are stored grouped (A's
+ * sets, then B's), so a partner stored LATER is the same round going on
+ * (A1 → B1: no rest), and one stored EARLIER is the next round starting
+ * (B1 → A2: rest). The same exercise next (its partner done or skipped),
+ * leaving the superset, or the last set all rest too. `next` is where the
+ * cursor goes (undefined = none).
  */
 export function restAfterLog(
-  logged: VariantFields,
-  next: VariantFields | undefined,
+  logged: RestFields,
+  next: RestFields | undefined,
   prescriptions: readonly RoutineExercise[],
   supersets: ReadonlyMap<string, string>,
 ): number | null {
   const key = variantKey(logged.exerciseId, logged.modalityId);
   const warmup = logged.isWarmup !== undefined && isBikeWarmupSet({ ...logged, isWarmup: logged.isWarmup });
   const label = warmup ? undefined : supersets.get(key);
-  if (next && label !== undefined) {
+  if (next && label !== undefined && next.position > logged.position) {
     const nextKey = variantKey(next.exerciseId, next.modalityId);
     if (nextKey !== key && supersets.get(nextKey) === label) return null;
   }

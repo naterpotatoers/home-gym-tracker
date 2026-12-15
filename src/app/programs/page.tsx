@@ -6,6 +6,7 @@ import { Chip, PageShell, Section } from "@/components/ui";
 import { createProgram } from "@/lib/actions/programs";
 import { addBuiltInRoutines, createRoutine, updateBuiltInRoutines } from "@/lib/actions/routines";
 import { builtInRoutineDrift } from "@/lib/built-in-routines";
+import { isBuiltCoreRoutine } from "@/lib/core-builder";
 import { loadGymData } from "@/lib/db/snapshot";
 import { DAY_LABELS } from "@/lib/periods";
 import { plural } from "@/lib/format";
@@ -27,7 +28,10 @@ export const metadata: Metadata = { title: "Plan" };
 export default async function PlanPage() {
   const data = await loadGymData();
   const programs = [...data.programs].sort((a, b) => a.name.localeCompare(b.name));
-  const routines = [...data.routines].sort((a, b) => a.name.localeCompare(b.name));
+  // Core builds are each person's scratch finisher, made in the builder.
+  const routines = data.routines
+    .filter((r) => !isBuiltCoreRoutine(r.id))
+    .sort((a, b) => a.name.localeCompare(b.name));
   const drift =
     data.source === "database" ? builtInRoutineDrift(data) : { missing: [], changed: [] };
 
@@ -85,8 +89,9 @@ export default async function PlanPage() {
           <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2.5">
             <p className="min-w-56 flex-1 text-sm text-muted">
               Built-in <span className="font-semibold text-foreground">finishers</span> — short
-              Care (low back, knee, shoulder, hips, posture, ankle) and Core circuits, 3
-              exercises and under 10 minutes each.
+              Care routines (low back, knee, shoulder, hips, posture, ankle), 3 exercises and
+              under 10 minutes each. Core finishers come from the builder at the end of a
+              workout or on Today.
               {drift.changed.length > 0 && (
                 <>
                   {" "}

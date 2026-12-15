@@ -1,8 +1,9 @@
 import "server-only";
 import { assertNoRefs, rpc, run, runMatched } from "../actions/_helpers";
 import { exerciseModalities as seedVariants, exercises as seedExercises } from "../data/exercises";
+import { builtCoreName, builtCoreRoutineId, type CoreIntensity } from "../core-builder";
 import { supabase } from "../db/client";
-import { assertExerciseIds, assertVariants, isMissingTable } from "../db/guards";
+import { assertClientId, assertExerciseIds, assertVariants, isMissingTable } from "../db/guards";
 import {
   routineExerciseToRow,
   routineToRow,
@@ -13,6 +14,7 @@ import {
 } from "../db/mappers";
 import { slugId } from "../ids";
 import type { RowVariant } from "../api-model";
+import { leadWithMostSets } from "../session-labels";
 import type { Routine, RoutineExercise } from "../types";
 import { routineExerciseProblem } from "../validate";
 
@@ -68,6 +70,36 @@ export async function saveRoutine(
   return routineId;
 }
 
+/**
+ * A person's core build (core-builder.ts): their one `_built_core` routine,
+ * created on the first build and overwritten after. `rows` come from
+ * coreRows on the server, never from the browser. Refused while a workout
+ * started from the build is still open — its runner reads the routine's
+ * rows for supersets and rest, so they must not change under it.
+ */
+export async function saveBuiltCore(
+  clientId: string,
+  intensity: CoreIntensity,
+  rows: readonly RoutineExercise[],
+): Promise<string> {
+  await assertClientId(clientId);
+  const id = builtCoreRoutineId(clientId);
+  const [existing, open] = await Promise.all([
+    run("saving core build", supabase.from("routines").select("id").eq("id", id)),
+    run(
+      "saving core build",
+      supabase.from("sessions").select("id").eq("routine_id", id).eq("status", "planned").limit(1),
+    ),
+  ]);
+  if ((open ?? []).length > 0) {
+    throw new Error("Finish or discard the open core workout first — it runs from the last build.");
+  }
+  await assertRows(rows);
+  const routine = { id, name: builtCoreName(intensity), notes: "Built with the core finisher builder." };
+  await writeRoutine("saving core build", routine, rows, (existing ?? []).length === 0);
+  return id;
+}
+
 async function assertRows(rows: readonly RoutineExercise[]): Promise<void> {
   await assertExerciseIds(rows.map((row) => row.exerciseId));
   rows.forEach((row, index) => {
@@ -77,7 +109,9 @@ async function assertRows(rows: readonly RoutineExercise[]): Promise<void> {
 }
 
 /** The routine row plus its prescriptions (renumbered 1..n) as one RPC;
- *  `create` inserts the routine instead of updating it. */
+ *  `create` inserts the routine instead of updating it. Every routine write
+ *  comes through here, so each superset is stored led by its member with the
+ *  most sets (leadWithMostSets). */
 export async function writeRoutine(
   label: string,
   routine: Routine,
@@ -86,7 +120,7 @@ export async function writeRoutine(
 ): Promise<void> {
   await rpc(label, "save_routine", {
     p_routine: routineToRow(routine),
-    p_rows: rows.map((row, index) =>
+    p_rows: leadWithMostSets(rows).map((row, index) =>
       routineExerciseToRow({ ...row, routineId: routine.id, order: index + 1 }),
     ),
     p_create: create,

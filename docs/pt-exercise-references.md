@@ -11,10 +11,12 @@ is why they are what they are. Keep prescriptions and doc in sync.
 is now **at most 3 exercises and under ~10 minutes** (enforced by
 `care-routines.test.ts`). Each section below says which exercises made the
 cut; the evidence for the ones that didn't stays here as reference, since
-those exercises remain in the catalog for training days. The built-in
-**Core finishers** (`src/lib/data/core-routines.ts`, AthleanX-style
-three-exercise ab circuits) are training templates, not rehab, and make no
-clinical claims [consensus / influence].
+those exercises remain in the catalog for training days. **Core
+finishers** come from the core finisher builder (moves in
+`src/lib/data/core-menu.ts`, builder in `src/lib/core-builder.ts`, since
+2026-12-14 — AthleanX-style: pick the gear and an intensity, get a short ab
+circuit). They are training templates, not rehab, and make no clinical
+claims [consensus / influence].
 
 > **This is not medical advice.** The Care routines are general conditioning
 > templates for healthy people with everyday complaints — a stiff back after

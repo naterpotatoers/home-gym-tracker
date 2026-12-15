@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { isFinisherRoutine } from "./built-in-routines";
-import { coreRotation, finisherGroups, finisherOptions, type FinisherOption } from "./care";
+import { addedFinishers, finisherGroups, finisherOptions, finisherPrescriptions, type FinisherOption } from "./care";
+import { builtCoreRoutineId } from "./core-builder";
 import { isCareRoutine } from "./data/care-routines";
-import { isCoreRoutine } from "./data/core-routines";
 import { seedSnapshot } from "./data/seed-snapshot";
 import { buildGymData } from "./gym-data";
+import type { RoutineExercise, SetLog } from "./types";
 
 const data = seedSnapshot();
 const LEGS = ["r_knee_care", "r_hip_glute_care", "r_achilles_hamstring_care", "r_low_back_care"];
@@ -36,7 +37,7 @@ describe("finisherOptions", () => {
     expect(UPPER).toContain(out[0]);
   });
 
-  it("lists every care and core routine once, suggestions first, without the prefix", () => {
+  it("lists every care routine once, suggestions first, without the prefix", () => {
     const out = finisherOptions(data, "s_nate_0715");
     const finishers = data.routines.filter(isFinisherRoutine).map((r) => r.id);
     expect(out.map((o) => o.id).sort()).toEqual([...finishers].sort());
@@ -47,9 +48,23 @@ describe("finisherOptions", () => {
     expect(out.every((o) => o.minutes >= 1 && o.minutes <= 10)).toBe(true);
   });
 
-  it("suggests one care match and one core finisher", () => {
+  it("suggests the one best care match", () => {
     const out = finisherOptions(data, "s_nate_0715").filter((o) => o.suggested);
-    expect(out.map((o) => o.kind)).toEqual(["care", "core"]);
+    expect(out.map((o) => o.kind)).toEqual(["care"]);
+  });
+
+  it("never lists a core routine — core work comes from the builder", () => {
+    const withCore = buildGymData({
+      ...data,
+      routines: [
+        ...data.routines,
+        { id: "r_abs_circuit_core", name: "Core: Abs Circuit", notes: "" },
+        { id: builtCoreRoutineId("nate"), name: "Core: Hard circuit", notes: "" },
+      ],
+      routineExercises: [...data.routineExercises, ...plankRows("r_abs_circuit_core"), ...plankRows(builtCoreRoutineId("nate"))],
+    });
+    const out = finisherOptions(withCore, "s_nate_0715");
+    expect(out.some((o) => o.kind === "core" || o.id.endsWith("_core"))).toBe(false);
   });
 
   it("ranks on the whole plan, not just logged sets", () => {
@@ -101,44 +116,76 @@ describe("finisherOptions", () => {
   });
 });
 
-describe("coreRotation", () => {
-  const core = data.routines.filter(isCoreRoutine);
+describe("addedFinishers", () => {
+  const sessionId = "s_nate_0715";
+  const session = data.sessionById.get(sessionId)!;
+  const template = data.setsBySession.get(sessionId)![0];
+  const withSets = (gym: typeof data, rows: readonly RoutineExercise[]): SetLog[] => [
+    ...gym.setsBySession.get(sessionId)!,
+    ...rows.map((rx, i) => ({ ...template, id: `sl_added_${i}`, exerciseId: rx.exerciseId, modalityId: rx.modalityId })),
+  ];
 
-  it("starts A–Z when nothing has been done", () => {
-    expect(coreRotation(data, "nate").map((r) => r.id)).toEqual(
-      [...core].sort((a, b) => a.name.localeCompare(b.name)).map((r) => r.id),
-    );
+  it("finds a care finisher appended to the session, with its rows", () => {
+    const knee = data.exercisesByRoutine.get("r_knee_care") ?? [];
+    const out = addedFinishers(data, session, withSets(data, knee));
+    expect(out.map((f) => f.id)).toEqual(["r_knee_care"]);
+    expect(out[0].prescriptions).toEqual(knee);
   });
 
-  it("moves a core finisher to the back once it's been done", () => {
-    const first = coreRotation(data, "nate")[0];
-    const session = data.sessions.find((s) => s.clientId === "nate" && s.status === "completed")!;
-    const template = data.setsBySession.get(session.id)![0];
-    const rows = data.exercisesByRoutine.get(first.id) ?? [];
-    const withCore = {
+  it("finds nothing in a session with no finisher", () => {
+    expect(addedFinishers(data, session, data.setsBySession.get(sessionId)!)).toEqual([]);
+  });
+
+  it("counts a core routine only as this person's own build", () => {
+    const mine = builtCoreRoutineId("nate");
+    const theirs = builtCoreRoutineId("lidia");
+    const gym = buildGymData({
       ...data,
-      setsBySession: new Map([
-        ...data.setsBySession,
-        [
-          session.id,
-          [
-            ...data.setsBySession.get(session.id)!,
-            ...rows.map((rx, i) => ({
-              ...template,
-              id: `sl_core_${i}`,
-              exerciseId: rx.exerciseId,
-              modalityId: rx.modalityId,
-              completed: true,
-            })),
-          ],
-        ],
-      ]),
-    };
-    const order = coreRotation(withCore, "nate").map((r) => r.id);
-    expect(order.at(-1)).toBe(first.id);
-    expect(order).toHaveLength(core.length);
+      routines: [
+        ...data.routines,
+        { id: mine, name: "Core: Hard circuit", notes: "" },
+        { id: theirs, name: "Core: Easy circuit", notes: "" },
+        { id: "r_abs_circuit_core", name: "Core: Abs Circuit", notes: "" },
+      ],
+      routineExercises: [
+        ...data.routineExercises,
+        ...plankRows(mine),
+        ...plankRows(theirs),
+        ...plankRows("r_abs_circuit_core"),
+      ],
+    });
+    const out = addedFinishers(gym, session, withSets(gym, plankRows(mine)));
+    expect(out.map((f) => f.id)).toEqual([mine]);
+  });
+
+  it("finisherPrescriptions namespaces superset labels by finisher", () => {
+    const rows = finisherPrescriptions({ id: "r_x_built_core", prescriptions: plankRows("r_x_built_core") });
+    expect(rows.map((r) => r.supersetGroup)).toEqual(["r_x_built_core:A", "r_x_built_core:A"]);
   });
 });
+
+/** A two-move core circuit (plank + dead bug, superset A) under `routineId`. */
+function plankRows(routineId: string): RoutineExercise[] {
+  const row = (order: number, exerciseId: string, extra: Partial<RoutineExercise>): RoutineExercise => ({
+    routineId,
+    order,
+    exerciseId,
+    modalityId: "bodyweight",
+    bandRole: null,
+    unilateralMode: "bilateral",
+    sets: 3,
+    repMin: null,
+    repMax: null,
+    durationSeconds: null,
+    restSeconds: 45,
+    targetRir: null,
+    supersetGroup: "A",
+    notes: "",
+    conditioning: null,
+    ...extra,
+  });
+  return [row(1, "plank", { durationSeconds: 30 }), row(2, "dead_bug", { repMin: 6, repMax: 6 })];
+}
 
 describe("finisherOptions with the bike warm-up", () => {
   it("still offers an Echo Bike finisher when the session opened on the bike", () => {

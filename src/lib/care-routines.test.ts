@@ -19,7 +19,7 @@ const variantByKey = new Map(
 );
 
 describe("seed routine integrity", () => {
-  it("care/core routine ids don't collide with the training fixtures", () => {
+  it("care routine ids don't collide with the training fixtures", () => {
     const ids = allRoutines.map((r) => r.id);
     expect(new Set(ids).size).toBe(ids.length);
   });

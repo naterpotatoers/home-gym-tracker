@@ -15,6 +15,7 @@ import {
   workingSets,
 } from "./modality";
 import { topOfLatestSession } from "./queries";
+import { leadWithMostSets } from "./session-labels";
 import { BIKE_WARMUP_RX, wantsBikeWarmup, warmupPlan } from "./warmup";
 import { addDaysIso, currentProgramWeek, isoDow, programEnded } from "./periods";
 import type {
@@ -208,7 +209,10 @@ export function plannedSessionFromRoutine(
   };
 
   const withWarmup = bikeWarmup && wantsBikeWarmup(data, routineId);
-  const rows = withWarmup ? [BIKE_WARMUP_RX, ...prescriptions] : prescriptions;
+  // A superset leads with its member with the most sets — also for routines
+  // saved before writeRoutine ordered them that way.
+  const ordered = leadWithMostSets(prescriptions);
+  const rows = withWarmup ? [BIKE_WARMUP_RX, ...ordered] : ordered;
   // The warm-up picks up from this person's last warm-up — never from their
   // finisher pieces' targets.
   const warm = withWarmup ? warmupPlan(data, clientId) : null;

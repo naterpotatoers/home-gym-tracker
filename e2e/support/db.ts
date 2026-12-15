@@ -141,6 +141,19 @@ export async function setsOf(sessionId: string): Promise<SetLogRow[]> {
   ) as SetLogRow[];
 }
 
+/** A routine's prescription rows, in order (a core build, say). */
+export async function routineRowsOf(routineId: string): Promise<{ exercise_id: string; sets: number; superset_group: string | null }[]> {
+  return check(
+    await db()
+      .from("routine_exercises")
+      .select("exercise_id,sets,superset_group")
+      .eq("routine_id", routineId)
+      .like("routine_id", "r\\_e2e\\_%")
+      .order("sort_order"),
+    "read routine rows",
+  ) as { exercise_id: string; sets: number; superset_group: string | null }[];
+}
+
 export async function exerciseNames(ids: string[]): Promise<Record<string, string>> {
   const rows = check(await db().from("exercises").select("id,name").in("id", ids), "read exercises");
   const names = Object.fromEntries((rows as { id: string; name: string }[]).map((r) => [r.id, r.name]));

@@ -1,5 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { Person } from "../support/world";
+import { CoreBuilderDialog, type CoreGearLabel } from "./core-builder";
 
 /**
  * The home launcher. Real people can be pre-checked (anyone with a program
@@ -11,9 +12,10 @@ export class Launcher {
   constructor(private readonly page: Page) {}
 
   /** Open the launcher and leave exactly `people` checked. With a `routine`
-   *  each gets that plan; without one they keep the plan the launcher offers
-   *  (a session to resume, when they have one). */
-  private async choose(people: Person[], routine?: string) {
+   *  each gets that plan (a function picks it in their plan select); without
+   *  one they keep the plan the launcher offers (a session to resume, when
+   *  they have one). */
+  private async choose(people: Person[], routine?: string | ((plan: Locator, person: string) => Promise<void>)) {
     await this.page.goto("/");
     const wanted = new Set(people.map((p) => p.firstName));
     const roster = this.page.getByRole("listitem").filter({
@@ -26,7 +28,8 @@ export class Launcher {
       const name = ((await plan.getAttribute("aria-label")) ?? "").replace(/'s plan$/, "");
       const box = row.getByRole("checkbox");
       if (wanted.has(name)) {
-        if (routine !== undefined) await plan.selectOption({ label: routine });
+        if (typeof routine === "string") await plan.selectOption({ label: routine });
+        else if (routine) await routine(plan, name);
         await expect(box).toBeChecked(); // picking a plan (or a session to resume) checks the person
       } else if (await box.isChecked()) {
         await row.getByText(name, { exact: true }).click(); // the label toggles it
@@ -55,6 +58,28 @@ export class Launcher {
   /** A failure message beside the Start button (announced as an alert). */
   alert(text: RegExp) {
     return this.page.getByRole("alert").filter({ hasText: text });
+  }
+
+  /** Build `person` a core circuit from their plan select and start it
+   *  solo. Returns the circuit's moves. */
+  async startCoreBuild(
+    person: Person,
+    { intensity, gear }: { intensity: "Easy" | "Medium" | "Hard"; gear: readonly CoreGearLabel[] },
+  ): Promise<string[]> {
+    let moves: string[] = [];
+
+    await test.step(`build and start ${person.firstName}'s core workout`, async () => {
+      await this.choose([person], async (plan, name) => {
+        await plan.selectOption({ label: "Build a core workout…" });
+        moves = await new CoreBuilderDialog(this.page).build({ intensity, gear, confirm: `Use for ${name}` });
+      });
+      // Core work never warms up on the bike.
+      await expect(this.page.getByRole("checkbox", { name: /Bike warm-up/ })).toBeHidden();
+      await this.page.getByRole("button", { name: /^Start .*workout/ }).click();
+      await expect(this.page).toHaveURL(/\/workout\/session\//, { timeout: 30_000 });
+    });
+
+    return moves;
   }
 
   async start(people: Person[], { routine, warmup }: { routine: string; warmup: boolean }) {

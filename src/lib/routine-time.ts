@@ -31,9 +31,9 @@ function workSeconds(row: TimedRow): number {
 
 /**
  * Rough minutes to run a routine's rows in order: every set's work plus its
- * rest, a short transition per exercise. Inside a superset the runner skips
- * the rest between members (restAfterLog), so only the group's last row
- * rests — a superset costs rounds × (members' work + one rest). A planning
+ * rest, a short transition per exercise. Inside a superset the runner rests
+ * once per round, after its last member (restAfterLog), so only the group's
+ * last row rests — a superset costs rounds × (members' work + one rest). A planning
  * number for "is this a 10-minute finisher?", not a promise.
  */
 export function estimatedSeconds(rows: readonly TimedRow[]): number {

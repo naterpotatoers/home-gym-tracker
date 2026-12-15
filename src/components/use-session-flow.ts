@@ -59,6 +59,8 @@ export function useSessionFlow(
     ? editor.blocks.find((b) => b.sets.some((s) => s.id === current.id))
     : undefined;
   const shownKey = expandedKey ?? currentBlock?.key ?? null;
+  /** Where LOG on the current set sends the cursor (null = nowhere). */
+  const upNextId = current ? advanceCursor(walk, current.id) : null;
 
   const restSecondsLeft =
     restUntil !== null && now > 0 ? Math.ceil((restUntil - now) / 1000) : null;
@@ -177,6 +179,7 @@ export function useSessionFlow(
     current,
     currentBlock,
     shownKey,
+    upNextId,
     /** Variant key → superset label, for paired-block display. */
     supersets,
     /** When the running rest ends (epoch ms), null when none was started. */

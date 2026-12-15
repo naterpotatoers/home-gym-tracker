@@ -66,9 +66,9 @@ test("mirror endpoint: follows a running session and hides test people by defaul
       world.name("pull_up"),
       world.name("calf_raise"),
     ]);
-    // No rest between partners; after the last of them the iPad still rests
-    // while earlier sets are unfinished.
-    expect(session!.sets.slice(6).map((s) => s.restAfter)).toEqual([null, null, null, 30]);
+    // No rest between partners within a round; the row's rest after each
+    // round (and after the last, while earlier sets are unfinished).
+    expect(session!.sets.slice(6).map((s) => s.restAfter)).toEqual([null, 30, null, 30]);
   });
 
   await test.step("logging a set moves the current set on", async () => {

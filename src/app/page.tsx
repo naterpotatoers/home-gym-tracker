@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PlayIcon } from "@/components/icons";
 import { Chip, FOCUS_RING, PageShell } from "@/components/ui";
 import { WorkoutLauncher } from "@/components/workout-launcher";
+import { coreMoveOptions } from "@/lib/core-builder";
 import { launcherRows } from "@/lib/launcher";
 import { loadGymData } from "@/lib/db/snapshot";
 import { isoDow, localDayLabel, localTodayIso } from "@/lib/periods";
@@ -65,7 +66,7 @@ export default async function Home() {
             .
           </p>
         ) : (
-          <WorkoutLauncher rows={rows} />
+          <WorkoutLauncher rows={rows} coreMoves={coreMoveOptions(data)} />
         )}
       </div>
     </PageShell>

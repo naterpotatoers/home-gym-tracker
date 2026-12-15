@@ -1,7 +1,5 @@
-import { isFinisherRoutine } from "./built-in-routines";
-import { containsRoutine, isConditioningRoutine } from "./care";
+import { addedFinishers, finisherPrescriptions } from "./care";
 import { modalityById } from "./data/modalities";
-import { variantKey } from "./exercise-catalog";
 import type { GymData } from "./gym-data";
 import { implementsPerRep } from "./modality";
 import { addDaysIso, mmss } from "./periods";
@@ -61,8 +59,9 @@ export type MirrorSet = {
   note: string;
   completed: boolean;
   /** Seconds of rest the iPad starts when this set is logged, judged from
-   *  the sets still unfinished now. Null between superset partners (the
-   *  partner is the rest) and when it is the last unfinished set. */
+   *  the sets still unfinished now. Null between superset partners within a
+   *  round (the round's rest follows its last member) and when it is the
+   *  last unfinished set. */
   restAfter: number | null;
 };
 
@@ -138,51 +137,10 @@ export function mirrorBoard(
   return { v: MIRROR_VERSION, date: today, sessions };
 }
 
-/**
- * The finishers added to a session on the iPad ("Continue your workout?"),
- * as the prescriptions useFinisherAddOns appends: superset labels
- * namespaced per routine so a finisher's "A" never pairs with the
- * routine's "A". The list itself lives in the browser; the sets are what
- * reach the database. A finisher counts as added when every exercise of it
- * is in the session (finisherOptions' test for not offering it again) and
- * at least one is not in the session's own routine. Like that test, it
- * cannot tell apart two finishers made of the same exercises (two bike
- * pieces, say): both count, and the first one's rows win.
- */
-function addedFinishers(
-  data: MirrorSource,
-  session: Session,
-  own: readonly RoutineExercise[],
-  sets: readonly SetLog[],
-): RoutineExercise[] {
-  const ownRoutine = session.routineId ? data.routineById.get(session.routineId) : undefined;
-  // A care or core session is offered no finishers (finisherOptions).
-  if (ownRoutine && isFinisherRoutine(ownRoutine)) return [];
-  const inSession = new Set(
-    sets.filter((s) => !s.isWarmup).map((s) => variantKey(s.exerciseId, s.modalityId)),
-  );
-  const ownKeys = new Set(own.map((rx) => variantKey(rx.exerciseId, rx.modalityId)));
-  const added: RoutineExercise[] = [];
-  for (const routine of data.routineById.values()) {
-    if (routine.id === session.routineId) continue;
-    if (!containsRoutine(data, inSession, routine.id)) continue;
-    if (!isFinisherRoutine(routine) && !isConditioningRoutine(data, routine.id)) continue;
-    const rows = data.exercisesByRoutine.get(routine.id) ?? [];
-    if (rows.every((rx) => ownKeys.has(variantKey(rx.exerciseId, rx.modalityId)))) continue;
-    added.push(
-      ...rows.map((rx) => ({
-        ...rx,
-        supersetGroup: rx.supersetGroup ? `${routine.id}:${rx.supersetGroup}` : null,
-      })),
-    );
-  }
-  return added;
-}
-
 function mirrorSession(data: MirrorSource, session: Session): MirrorSession {
   const sets = data.setsBySession.get(session.id) ?? [];
   const own = session.routineId ? (data.exercisesByRoutine.get(session.routineId) ?? []) : [];
-  const prescriptions = [...own, ...addedFinishers(data, session, own, sets)];
+  const prescriptions = [...own, ...addedFinishers(data, session, sets).flatMap(finisherPrescriptions)];
   const groups = supersetGroups(prescriptions);
   const ordered = performOrder(sets, groups);
   const blockSize = new Map<string, number>();

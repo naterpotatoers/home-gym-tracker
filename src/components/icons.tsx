@@ -10,6 +10,7 @@
  * - EyeIcon   = view / open a detail page
  * - ArrowLeftIcon = go back
  * - SwapIcon  = swap / replace an exercise
+ * - ShuffleIcon = re-deal something generated (the core finisher builder)
  * - MoreIcon  = overflow menu of secondary actions (OverflowMenu)
  */
 
@@ -169,6 +170,14 @@ export function MoreIcon({ size = 18 }: { size?: number }) {
       <circle cx="5" cy="12" r="1.2" fill="currentColor" />
       <circle cx="12" cy="12" r="1.2" fill="currentColor" />
       <circle cx="19" cy="12" r="1.2" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function ShuffleIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg {...iconProps(size)} aria-hidden>
+      <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
     </svg>
   );
 }

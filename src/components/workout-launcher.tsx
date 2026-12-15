@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
+import { CoreBuilder } from "@/components/core-builder";
 import { CalendarIcon, CheckIcon, PlayIcon } from "@/components/icons";
 import { Button, Checkbox, ColorDot, ErrorText, FOCUS_RING, Select } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
@@ -11,7 +12,8 @@ import { startGroupFromForm } from "@/lib/actions/group";
 import { restartAssignment, updateAssignmentStatus } from "@/lib/actions/programs";
 import { errorMessage } from "@/lib/format";
 import { discardSession } from "@/lib/actions/workout";
-import { type LauncherRow, startLabel, warmupApplies } from "@/lib/launcher";
+import type { CoreMoveOption } from "@/lib/core-builder";
+import { BUILD_CORE, type LauncherRow, planValue, startLabel, warmupApplies } from "@/lib/launcher";
 import { shortDayLabel } from "@/lib/periods";
 import { BIKE_WARMUP_FIELD } from "@/lib/forms";
 
@@ -26,12 +28,24 @@ function grouped(options: LauncherRow["options"]) {
   return out;
 }
 
+/** A plan the select must offer even before the page's refresh lists it —
+ *  a core build saved a moment ago. */
+const NEW_BUILD = { label: "New core build", group: "Core", bikeWarmup: false } as const;
+
 /**
  * Tap who's training, confirm their plan, one Start. The button names what
  * it will do — "Start Nate's workout", "Resume…", "Start group workout (2)" —
- * so there is exactly one way in.
+ * so there is exactly one way in. "Build a core workout…" in a plan select
+ * opens the core builder for that person; the build becomes their plan.
  */
-export function WorkoutLauncher({ rows }: { rows: LauncherRow[] }) {
+export function WorkoutLauncher({
+  rows,
+  coreMoves,
+}: {
+  rows: LauncherRow[];
+  /** The core builder's moves (coreMoveOptions). */
+  coreMoves: CoreMoveOption[];
+}) {
   const [checked, setChecked] = useState<ReadonlySet<string>>(
     () => new Set(rows.filter((r) => r.defaultChecked).map((r) => r.clientId)),
   );
@@ -41,6 +55,8 @@ export function WorkoutLauncher({ rows }: { rows: LauncherRow[] }) {
   // Controlled, so the choice survives the box hiding and reappearing as
   // plans change.
   const [bikeWarmup, setBikeWarmup] = useState(true);
+  /** Whose core builder is open. */
+  const [building, setBuilding] = useState<LauncherRow | null>(null);
   // A Start that fails (a session to resume is gone, the database didn't
   // answer) says so beside the button instead of replacing the page.
   const { error, pending, onSubmit } = useFormAction(startGroupFromForm);
@@ -66,6 +82,11 @@ export function WorkoutLauncher({ rows }: { rows: LauncherRow[] }) {
       <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
         {rows.map((row) => {
           const on = checked.has(row.clientId);
+          const plan = plans[row.clientId];
+          const options =
+            plan && plan !== BUILD_CORE && !row.options.some((o) => o.value === plan)
+              ? [...row.options, { ...NEW_BUILD, value: plan }]
+              : row.options;
           return (
             <li
               key={row.clientId}
@@ -87,6 +108,9 @@ export function WorkoutLauncher({ rows }: { rows: LauncherRow[] }) {
                   value={plans[row.clientId]}
                   onChange={(e) => {
                     const value = e.target.value;
+                    // Not a plan: the select stays on the current one until
+                    // the builder saves.
+                    if (value === BUILD_CORE) return setBuilding(row);
                     setPlans((prev) => ({ ...prev, [row.clientId]: value }));
                     // Picking a plan means this person is training.
                     toggle(row.clientId, true);
@@ -94,7 +118,7 @@ export function WorkoutLauncher({ rows }: { rows: LauncherRow[] }) {
                   aria-label={`${row.firstName}'s plan`}
                   className="order-last w-full sm:order-none sm:w-64"
                 >
-                  {grouped(row.options).map(({ group, options }) => (
+                  {grouped(options).map(({ group, options }) => (
                     <optgroup key={group} label={group}>
                       {options.map((option) => (
                         <option key={option.value} value={option.value}>
@@ -150,6 +174,24 @@ export function WorkoutLauncher({ rows }: { rows: LauncherRow[] }) {
         )}
         {error && <ErrorText>{error}</ErrorText>}
       </div>
+
+      {building && (
+        <CoreBuilder
+          clientId={building.clientId}
+          clientName={building.firstName}
+          moves={coreMoves}
+          lastBuild={building.lastBuild}
+          confirmLabel={`Use for ${building.firstName}`}
+          onBuilt={({ routineId }) => {
+            setPlans((prev) => ({
+              ...prev,
+              [building.clientId]: planValue({ kind: "start", routineId, assignmentId: null }),
+            }));
+            toggle(building.clientId, true);
+          }}
+          onClose={() => setBuilding(null)}
+        />
+      )}
     </form>
   );
 }

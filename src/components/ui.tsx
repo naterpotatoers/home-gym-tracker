@@ -537,14 +537,16 @@ export function ErrorText({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Fills are translucent, so a tag lifts off whatever row it sits on. (An
+// opaque accent tint mixed against --surface sank into the lighter
+// collapsed rows in dark mode; supersets wear an outlined SupersetBadge.)
 const TAG_TONE = {
   neutral: "bg-current/10",
-  accent: "bg-accent-soft text-accent-text",
   success: "bg-success/15 text-success-text",
   warning: "bg-warning/15 text-warning-text",
 } as const;
 
-/** A small bold tag on a light fill — "warm-up", "superset", "PR", a stall.
+/** A small bold tag on a light fill — "warm-up", "PR", a stall.
  *  Tags are the one place a tinted fill is allowed (never selection or
  *  state); the word carries the meaning, the tone only reinforces it. */
 export function Tag({

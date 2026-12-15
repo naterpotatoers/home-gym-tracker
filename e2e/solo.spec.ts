@@ -28,6 +28,11 @@ test("solo workout: warm-up readout, last-time pre-fill, skip, superset, finish"
     await runner.expectCurrent(world.name("bench_press"));
     await runner.current.skip();
     await runner.expectCurrent(world.name("pull_up"));
+    // One labelled frame holds the pair, and the current one names its partner.
+    const superset = runner.superset("A");
+    await expect(superset.block(world.name("pull_up")).root).toBeVisible();
+    await expect(superset.block(world.name("calf_raise")).root).toBeVisible();
+    await expect(runner.current.handoff).toContainText(world.name("calf_raise"));
     await runner.current.log();
     await runner.expectCurrent(world.name("calf_raise")); // superset partner is next
   });

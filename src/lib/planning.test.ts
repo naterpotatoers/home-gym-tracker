@@ -98,6 +98,24 @@ describe("plannedSessionFromRoutine", () => {
     expect(sets.every((s) => !s.completed && !s.isWarmup)).toBe(true);
   });
 
+  it("leads each superset with its member with the most sets", () => {
+    const routine = { id: "r_arms", name: "Arms", notes: "" };
+    const rows = [
+      rx({ routineId: "r_arms", order: 1, exerciseId: "bicep_curl", modalityId: "dumbbell", sets: 2, supersetGroup: "A" }),
+      rx({ routineId: "r_arms", order: 2, exerciseId: "tricep_extension", modalityId: "dumbbell", sets: 3, supersetGroup: "A" }),
+    ];
+    const withArms = buildGymData({
+      ...data,
+      routines: [...data.routines, routine],
+      routineExercises: [...data.routineExercises, ...rows],
+    });
+    const { sets } = plannedSessionFromRoutine(withArms, "nate", "r_arms", null, TODAY);
+    expect(sets.map((s) => s.exerciseId)).toEqual([
+      "tricep_extension", "tricep_extension", "tricep_extension", "bicep_curl", "bicep_curl",
+    ]);
+    expect(sets.map((s) => s.position)).toEqual([1, 2, 3, 4, 5]);
+  });
+
   it("throws on an unknown routine", () => {
     expect(() =>
       plannedSessionFromRoutine(data, "nate", "r_does_not_exist", null, TODAY),

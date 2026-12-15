@@ -8,6 +8,8 @@ import {
   builtInRowsFor,
 } from "../built-in-routines";
 import { formSafely, safely, type ActionResult } from "../action-result";
+import { builtCoreRoutineId, coreMoveOptions, coreRows, parseCoreBuild } from "../core-builder";
+import { loadGymData } from "../db/snapshot";
 import { supabase } from "../db/client";
 import { rowToRoutine, rowToRoutineExercise } from "../db/mappers";
 import type { FormResult } from "../form-result";
@@ -37,6 +39,27 @@ export async function saveRoutine(
   return safely(async () => {
     await ops.saveRoutine(routineId, meta, rows);
     revalidateAll();
+  });
+}
+
+/**
+ * Save a person's core finisher build: the picked moves (menu moves only —
+ * the rows are rebuilt here from the menu, never taken from the browser)
+ * at an intensity. Returns the build's routine id and its rows, which the
+ * live session appends (or the launcher starts).
+ */
+export async function buildCoreWorkout(
+  clientId: string,
+  intensity: string,
+  moves: readonly { exerciseId: string; modalityId: string }[],
+): Promise<ActionResult<{ routineId: string; prescriptions: RoutineExercise[] }>> {
+  return safely(async () => {
+    const data = await loadGymData();
+    const build = parseCoreBuild(intensity, moves, coreMoveOptions(data));
+    const rows = coreRows(builtCoreRoutineId(clientId), build.picks, build.intensity);
+    const routineId = await ops.saveBuiltCore(clientId, build.intensity, rows);
+    revalidateAll();
+    return { routineId, prescriptions: rows };
   });
 }
 

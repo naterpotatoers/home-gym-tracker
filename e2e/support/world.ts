@@ -227,7 +227,12 @@ export async function createWorld(): Promise<World> {
 
 export async function destroyWorld(world: Pick<World, "tag">) {
   const clientIds = (await e2eClientIds()).filter((id) => id.startsWith(`e2e_${world.tag}_`));
-  await deleteWorld(clientIds, [`r_e2e_${world.tag}`]);
+  // The world's routine, plus any its people made (a core build is
+  // `r_<client id>_built_core`, so `r_e2e_<tag>_…`).
+  const routineIds = (await e2eRoutineIds()).filter(
+    (id) => id === `r_e2e_${world.tag}` || id.startsWith(`r_e2e_${world.tag}_`),
+  );
+  await deleteWorld(clientIds, routineIds);
 }
 
 /** Remove worlds left behind by crashed or killed runs. */

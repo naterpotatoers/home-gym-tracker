@@ -63,6 +63,12 @@ export class Block {
     });
   }
 
+  /** The current exercise's superset cue: "Next: <partner> — no rest", or
+   *  "Next: rest, then round 2" at the end of a round. */
+  get handoff() {
+    return this.root.getByText(/^Next: /);
+  }
+
   /** Tap a collapsed exercise to jump the cursor to it. */
   async open() {
     await this.root.getByRole("button").first().click();
@@ -156,6 +162,12 @@ export class SessionView {
     return new Block(this.page, this.root.getByRole("listitem", { name, exact: true }));
   }
 
+  /** A superset's frame, by its letter ("A" = the session's first) — its
+   *  exercises are found inside it with `block(name)`. */
+  superset(letter: string) {
+    return new SessionView(this.page, this.root.getByRole("listitem", { name: `Superset ${letter}`, exact: true }));
+  }
+
   async expectCurrent(name: string) {
     await expect(this.current.root).toHaveAccessibleName(name);
   }
@@ -167,9 +179,28 @@ export class SessionView {
     });
   }
 
+  /** "Continue your workout?" → "Build a core finisher…": opens the builder
+   *  (the check-in must be showing — End early, or nothing left to log). */
+  async openCoreBuilder() {
+    await test.step("open the core finisher builder", async () => {
+      await this.root
+        .getByRole("combobox", { name: /Continue your workout/ })
+        .selectOption({ label: "Build a core finisher…" });
+    });
+  }
+
   /** A failure message shown in this session (announced as an alert). */
   alert(text: RegExp) {
     return this.root.getByRole("alert").filter({ hasText: text });
+  }
+
+  /** Log every set left, until the check-in asks "Continue your workout?". */
+  async logToCheckIn() {
+    await test.step("log every set left", async () => {
+      const prompt = this.root.getByRole("combobox", { name: /Continue your workout/ });
+      for (let i = 0; i < 40 && !(await prompt.isVisible()); i++) await this.current.log();
+      await expect(prompt).toBeVisible();
+    });
   }
 
   /** Log the current set `times` times, moving with the cursor. */
@@ -182,6 +213,11 @@ export class SessionView {
 export class SoloRunner extends SessionView {
   constructor(page: Page) {
     super(page, page.locator("body"));
+  }
+
+  /** Open the check-in before every set is logged. */
+  async endEarly() {
+    await this.page.getByRole("button", { name: "End early" }).click();
   }
 
   async finish({ rpe }: { rpe: number }) {

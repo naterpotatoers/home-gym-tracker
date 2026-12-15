@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { builtCoreName, builtCoreRoutineId, coreMoveOptions, coreRows } from "./core-builder";
 import { re } from "./data/routine-builder";
 import { seedSnapshot } from "./data/seed-snapshot";
 import { buildGymData } from "./gym-data";
@@ -180,11 +181,11 @@ describe("mirrorBoard: one session", () => {
     expect(rest()).toEqual({
       bench1: 180,
       bench2: 180,
-      // Inside the superset the partner is the rest…
+      // No rest between partners within a round…
       knee1: null,
-      hollow1: null,
       knee2: null,
-      // …and the row's rest applies once the pair hands on.
+      // …and the row's rest once each round is done.
+      hollow1: 45,
       hollow2: 45,
       // Last in the list, but with work left earlier the iPad still rests.
       calf1: 60,
@@ -238,9 +239,19 @@ describe("mirrorBoard: one session", () => {
   });
 
   it("orders, rests and labels an added finisher as the iPad does", () => {
-    const { session: planned, sets } = plannedSessionFromRoutine(seed, alpha.id, "r_upper_bb", null, TODAY);
+    // Alpha's core build: chop, twist, side plank on Medium.
+    const options = coreMoveOptions(seed);
+    const move = (id: string, modality = "bodyweight") =>
+      options.find((o) => o.exerciseId === id && o.modalityId === modality)!;
+    const buildId = builtCoreRoutineId(alpha.id);
+    const finisher = coreRows(buildId, [move("woodchopper", "band"), move("russian_twist"), move("side_plank")], "medium");
+    const withBuild = buildGymData({
+      ...seed,
+      routines: [...seed.routines, { id: buildId, name: builtCoreName("medium"), notes: "" }],
+      routineExercises: [...seed.routineExercises, ...finisher],
+    });
+    const { session: planned, sets } = plannedSessionFromRoutine(withBuild, alpha.id, "r_upper_bb", null, TODAY);
     const own = new Set(seed.exercisesByRoutine.get("r_upper_bb")!.map((rx) => rx.exerciseId));
-    const finisher = seed.exercisesByRoutine.get("r_obliques_core")!;
     expect(finisher.some((rx) => own.has(rx.exerciseId))).toBe(false);
     // "Continue your workout?" appends the finisher's sets, grouped by exercise.
     const added = finisher.flatMap((rx) =>
@@ -258,15 +269,15 @@ describe("mirrorBoard: one session", () => {
       ),
     );
     const all = [...sets, ...added].map((x, i) => ({ ...x, position: i + 1 }));
-    const data = buildGymData({ ...seed, sessions: [...seed.sessions, planned], setLogs: [...seed.setLogs, ...all] });
+    const data = buildGymData({ ...withBuild, sessions: [...seed.sessions, planned], setLogs: [...seed.setLogs, ...all] });
     const tail = mirrorBoard(data, TODAY).sessions[0].sets.slice(sets.length);
 
     const [chop, twist, plank] = finisher.map((rx) => seed.exerciseById.get(rx.exerciseId)!.name);
     expect(tail.map((x) => x.exercise)).toEqual([chop, twist, plank, chop, twist, plank, chop, twist, plank]);
-    // No rest inside the circuit; the row's 45 s once it hands back.
-    expect(tail.map((x) => x.restAfter)).toEqual([null, null, null, null, null, null, null, null, 45]);
+    // No rest between the circuit's moves; the row's 45 s after each round.
+    expect(tail.map((x) => x.restAfter)).toEqual([null, null, 45, null, null, 45, null, null, 45]);
     expect(tail[0].note).toBe(finisher[0].notes);
-    expect(tail[1].target).toBe("16 reps · BW");
+    expect(tail[1].target).toBe("12 reps · BW");
   });
 
   it("reads a session built by the app's own planner", () => {

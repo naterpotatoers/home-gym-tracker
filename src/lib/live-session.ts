@@ -1,4 +1,6 @@
-import { finisherOptions, type FinisherOption } from "./care";
+import { isFinisherRoutine } from "./built-in-routines";
+import { addedFinishers, finisherOptions, type FinisherOption } from "./care";
+import { builtCoreRoutineId, coreMoveOptions, type CoreMoveOption } from "./core-builder";
 import { bikePast, type BikePast } from "./conditioning-history";
 import { variantKey } from "./exercise-catalog";
 import type { GymData } from "./gym-data";
@@ -28,10 +30,35 @@ export type LivePerson = {
   finished: boolean;
   /** "Continue your workout?" add-ons, suggested first (planned only). */
   finishers: FinisherOption[];
+  /** Finishers already appended to this session (addedFinishers) — their
+   *  rows give the appended blocks their supersets and rest after a reload. */
+  addedFinishers: AddedFinisher[];
+  /** The core finisher builder's moves and this person's last build, when
+   *  the prompt offers it: a planned session that isn't itself care or core
+   *  work. */
+  coreBuilder: CoreBuilderData | null;
   /** Stalled lifts in this session, per "exerciseId|modalityId" (planned
    *  only) — the runner's "stalled" chip and callout. */
   stalls: Record<string, StallHint>;
 };
+
+export type AddedFinisher = Pick<FinisherOption, "id" | "prescriptions">;
+
+export type CoreBuilderData = {
+  moves: CoreMoveOption[];
+  /** Variant keys of the person's last build — a new build steers clear. */
+  lastBuild: string[];
+};
+
+/** What the core builder needs for one person, wherever it opens. */
+export function coreBuilderData(data: GymData, clientId: string): CoreBuilderData {
+  return {
+    moves: coreMoveOptions(data),
+    lastBuild: (data.exercisesByRoutine.get(builtCoreRoutineId(clientId)) ?? []).map((rx) =>
+      variantKey(rx.exerciseId, rx.modalityId),
+    ),
+  };
+}
 
 /** The parts of a live view the server derives from the session's set list
  *  — refreshed by the runner (getLiveExtras) after a swap or add changes
@@ -62,9 +89,12 @@ function sessionStalls(data: GymData, session: Session) {
 export function livePerson(data: GymData, session: Session): LivePerson {
   const client = data.clientById.get(session.clientId);
   const prescriptions = session.routineId ? (data.exercisesByRoutine.get(session.routineId) ?? []) : [];
+  const routine = session.routineId ? data.routineById.get(session.routineId) : undefined;
+  const planned = session.status === "planned";
+  const sets = data.setsBySession.get(session.id) ?? [];
   return {
     session,
-    initialSets: data.setsBySession.get(session.id) ?? [],
+    initialSets: sets,
     prescriptions,
     clientName: client?.firstName ?? session.clientId,
     routineName: data.routineById.get(session.routineId ?? "")?.name ?? "Session",
@@ -74,5 +104,8 @@ export function livePerson(data: GymData, session: Session): LivePerson {
     bikeHistory: bikePast(data, session.clientId, session.id),
     finished: session.status === "completed",
     ...liveExtras(data, session),
+    addedFinishers: planned ? addedFinishers(data, session, sets) : [],
+    coreBuilder:
+      planned && !(routine && isFinisherRoutine(routine)) ? coreBuilderData(data, session.clientId) : null,
   };
 }

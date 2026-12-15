@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { builtCoreName, builtCoreRoutineId, coreMoveOptions, coreRows } from "./core-builder";
 import { seedSnapshot } from "./data/seed-snapshot";
 import { variantKey } from "./exercise-catalog";
 import { buildGymData } from "./gym-data";
@@ -102,5 +103,52 @@ describe("livePerson bike history", () => {
     expect(livePerson(data, data.sessionById.get("s_now")!).bikeHistory).toEqual([
       { sessionId: "s_then", setNumber: 1, shape: "8x20/10", warmup: true, date: "2026-11-10", avgWatts: 150, effort: 6 },
     ]);
+  });
+});
+
+describe("livePerson core builder and added finishers", () => {
+  const options = coreMoveOptions(seed);
+  const pick = (id: string) => options.find((o) => o.exerciseId === id && o.modalityId === "bodyweight")!;
+  const buildId = builtCoreRoutineId("gabriel");
+  const rows = coreRows(buildId, [pick("reverse_crunch"), pick("dead_bug")], "easy");
+  const withBuild = (routineId: string | null, sets: SetLog[], status: Session["status"] = "planned") =>
+    buildGymData({
+      ...seed,
+      routines: [...seed.routines, { id: buildId, name: builtCoreName("easy"), notes: "" }],
+      routineExercises: [...seed.routineExercises, ...rows],
+      sessions: [...seed.sessions, { ...session("s_now", "2026-12-14", status), routineId }],
+      setLogs: [...seed.setLogs, ...sets],
+    });
+  const setOf = (exerciseId: string, position: number): SetLog => ({
+    ...deadlift("s_now", 10, false),
+    id: `sl_now_${position}`,
+    exerciseId,
+    modalityId: "bodyweight",
+    position,
+    weightLbs: null,
+    rir: null,
+  });
+
+  it("offers the builder in a lifting session, with the person's last build to steer from", () => {
+    const data = withBuild("r_full_a", [deadlift("s_now", 5, false)]);
+    const person = livePerson(data, data.sessionById.get("s_now")!);
+    expect(person.coreBuilder?.moves).toHaveLength(options.length);
+    expect(person.coreBuilder?.lastBuild).toEqual(["reverse_crunch|bodyweight", "dead_bug|bodyweight"]);
+    expect(person.addedFinishers).toEqual([]);
+  });
+
+  it("hands back an appended build, so a reload keeps it a circuit", () => {
+    const data = withBuild("r_full_a", [deadlift("s_now", 5, false), setOf("reverse_crunch", 2), setOf("dead_bug", 3)]);
+    const person = livePerson(data, data.sessionById.get("s_now")!);
+    expect(person.addedFinishers).toEqual([{ id: buildId, prescriptions: rows }]);
+  });
+
+  it("no builder in core or care work, or once the session is done", () => {
+    const core = withBuild(buildId, [setOf("reverse_crunch", 1)]);
+    expect(livePerson(core, core.sessionById.get("s_now")!).coreBuilder).toBeNull();
+    const care = withBuild("r_knee_care", []);
+    expect(livePerson(care, care.sessionById.get("s_now")!).coreBuilder).toBeNull();
+    const done = withBuild("r_full_a", [], "completed");
+    expect(livePerson(done, done.sessionById.get("s_now")!).coreBuilder).toBeNull();
   });
 });

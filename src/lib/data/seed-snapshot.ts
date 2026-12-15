@@ -1,7 +1,6 @@
 import { buildGymData, type GymData } from "../gym-data";
 import { careRoutineExercises, careRoutines } from "./care-routines";
 import { clients, weighIns } from "./clients";
-import { coreRoutineExercises, coreRoutines } from "./core-routines";
 import {
   exerciseModalities,
   exerciseMuscleScores,
@@ -25,10 +24,10 @@ import { sessions, setLogs } from "./sessions";
 export function seedSnapshot(): GymData {
   return buildGymData({
     source: "seed",
-    // Care and core finishers append after the training fixtures so
+    // The care finishers append after the training fixtures so
     // routines[0] stays r_full_a for tests that lean on it.
-    routines: [...routines, ...careRoutines, ...coreRoutines],
-    routineExercises: [...routineExercises, ...careRoutineExercises, ...coreRoutineExercises],
+    routines: [...routines, ...careRoutines],
+    routineExercises: [...routineExercises, ...careRoutineExercises],
     programs,
     programDays,
     assignments,

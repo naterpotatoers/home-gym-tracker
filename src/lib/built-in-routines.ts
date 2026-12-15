@@ -1,15 +1,13 @@
 import { careRoutineExercises, careRoutines, isCareRoutine } from "./data/care-routines";
-import { coreRoutineExercises, coreRoutines, isCoreRoutine } from "./data/core-routines";
+import { isCoreRoutine } from "./data/core-routines";
 import { groupBy } from "./exercise-catalog";
 import type { GymData } from "./gym-data";
 import type { Routine, RoutineExercise } from "./types";
 
-/** The app-owned finisher routines (Care + Core), in seed order. */
-export const builtInRoutines: readonly Routine[] = [...careRoutines, ...coreRoutines];
-export const builtInRoutineRows: readonly RoutineExercise[] = [
-  ...careRoutineExercises,
-  ...coreRoutineExercises,
-];
+/** The app-owned finisher routines, in seed order — the Care routines.
+ *  (Core work comes from the core finisher builder, not a fixed list.) */
+export const builtInRoutines: readonly Routine[] = careRoutines;
+export const builtInRoutineRows: readonly RoutineExercise[] = careRoutineExercises;
 
 export function builtInRowsFor(routineId: string): RoutineExercise[] {
   return builtInRoutineRows

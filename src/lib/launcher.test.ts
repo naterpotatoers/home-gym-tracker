@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { seedSnapshot } from "./data/seed-snapshot";
+import { builtCoreRoutineId } from "./core-builder";
 import {
+  BUILD_CORE,
   type LauncherRow,
   launcherRows,
   parsePlanValue,
@@ -28,6 +30,7 @@ describe("plan values (the launcher ↔ startGroupFromForm contract)", () => {
     expect(parsePlanValue("r_full_a")).toBeNull();
     expect(parsePlanValue("|a_1")).toBeNull();
     expect(parsePlanValue("a|b|c")).toBeNull();
+    expect(parsePlanValue(BUILD_CORE)).toBeNull();
   });
 });
 
@@ -39,7 +42,10 @@ describe("launcherRows", () => {
   it("has one row per client, every option parseable, default among options", () => {
     expect(rows.map((r) => r.clientId)).toEqual(data.clients.map((c) => c.id));
     for (const row of rows) {
-      for (const o of row.options) expect(parsePlanValue(o.value)).not.toBeNull();
+      for (const o of row.options) {
+        if (o.value !== BUILD_CORE) expect(parsePlanValue(o.value)).not.toBeNull();
+      }
+      expect(row.defaultPlan).not.toBe(BUILD_CORE);
       if (row.options.length > 0) {
         expect(row.options.map((o) => o.value)).toContain(row.defaultPlan);
       }
@@ -73,7 +79,7 @@ describe("launcherRows", () => {
     }
   });
 
-  it("care then core routines sit in their own trailing groups", () => {
+  it("care then core sit in their own trailing groups; core is the builder", () => {
     for (const row of rows) {
       const groups = row.options.map((o) => o.group);
       const firstCare = groups.indexOf("Care & mobility");
@@ -81,10 +87,56 @@ describe("launcherRows", () => {
         expect(groups.slice(firstCare).every((g) => g === "Care & mobility" || g === "Core")).toBe(true);
       }
       const firstCore = groups.indexOf("Core");
-      expect(firstCore).toBeGreaterThan(-1);
       expect(groups.slice(firstCore).every((g) => g === "Core")).toBe(true);
+      expect(row.options.slice(firstCore).map((o) => o.value)).toEqual([BUILD_CORE]);
+      expect(row.lastBuild).toEqual([]);
       expect(groups.filter((g) => g === "Other routines").length).toBeGreaterThan(0);
     }
+  });
+
+  it("lists the person's own last build after the builder — never a fixed core routine or someone else's", () => {
+    const rx = (routineId: string) => ({
+      routineId,
+      order: 1,
+      exerciseId: "plank",
+      modalityId: "bodyweight" as const,
+      bandRole: null,
+      unilateralMode: "bilateral" as const,
+      sets: 3,
+      repMin: null,
+      repMax: null,
+      durationSeconds: 30,
+      restSeconds: 45,
+      targetRir: null,
+      supersetGroup: null,
+      notes: "",
+      conditioning: null,
+    });
+    const [first, second] = data.clients;
+    const mine = builtCoreRoutineId(first.id);
+    const theirs = builtCoreRoutineId(second.id);
+    const withBuilds = buildGymData({
+      ...data,
+      routines: [
+        ...data.routines,
+        { id: mine, name: "Core: Hard circuit", notes: "" },
+        { id: theirs, name: "Core: Easy circuit", notes: "" },
+        { id: "r_abs_circuit_core", name: "Core: Abs Circuit", notes: "" },
+      ],
+      routineExercises: [...data.routineExercises, rx(mine), rx(theirs), rx("r_abs_circuit_core")],
+    });
+    const row = launcherRows(withBuilds, "2026-08-03", 1).find((r) => r.clientId === first.id)!;
+    const core = row.options.filter((o) => o.group === "Core");
+    expect(core).toEqual([
+      { value: BUILD_CORE, label: "Build a core workout…", group: "Core", bikeWarmup: false },
+      {
+        value: planValue({ kind: "start", routineId: mine, assignmentId: null }),
+        label: "Hard circuit — last build",
+        group: "Core",
+        bikeWarmup: false,
+      },
+    ]);
+    expect(row.lastBuild).toEqual(["plank|bodyweight"]);
   });
 
   it("routineGroup: care and core by id or name prefix, everything else Other", () => {
@@ -136,6 +188,7 @@ describe("the Start button and warm-up checkbox", () => {
     ],
     defaultPlan: lift,
     defaultChecked: true,
+    lastBuild: [],
     unfinished: [],
     finishedProgram: null,
   });

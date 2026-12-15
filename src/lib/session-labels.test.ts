@@ -5,7 +5,11 @@ import {
   blockRxLine,
   blockStall,
   prescriptionFor,
-  supersetPosition,
+  leadWithMostSets,
+  supersetCue,
+  supersetRound,
+  supersetRuns,
+  supersetSlot,
   warmupRxLabel,
   compactSet,
   DEFAULT_REST_SECONDS,
@@ -293,20 +297,25 @@ describe("compactSet", () => {
 describe("restAfterLog", () => {
   const rx = (exerciseId: string, restSeconds: number, supersetGroup: string | null = null) =>
     ({ exerciseId, modalityId: "barbell", restSeconds, supersetGroup }) as RoutineExercise;
-  const v = (exerciseId: string) => ({ exerciseId, modalityId: "barbell" as const });
+  // Stored grouped: squat 1–3, row 4–6 (superset A), curl 7.
+  const v = (exerciseId: string, position: number) => ({ exerciseId, modalityId: "barbell" as const, position });
   const prescriptions = [rx("squat", 120, "A"), rx("row", 60, "A"), rx("curl", 45)];
   const groups = supersetGroups(prescriptions);
 
-  it("no rest when handing off to the superset partner", () => {
-    expect(restAfterLog(v("squat"), v("row"), prescriptions, groups)).toBeNull();
+  it("no rest when handing on to a later partner in the same round", () => {
+    expect(restAfterLog(v("squat", 1), v("row", 4), prescriptions, groups)).toBeNull();
+    expect(restAfterLog(v("squat", 2), v("row", 5), prescriptions, groups)).toBeNull();
+  });
+  it("the logged row's rest when the round ends and the next one starts", () => {
+    expect(restAfterLog(v("row", 4), v("squat", 2), prescriptions, groups)).toBe(60);
   });
   it("the prescription's rest when the round returns to the same exercise or leaves the pair", () => {
-    expect(restAfterLog(v("squat"), v("squat"), prescriptions, groups)).toBe(120);
-    expect(restAfterLog(v("row"), v("curl"), prescriptions, groups)).toBe(60);
-    expect(restAfterLog(v("curl"), undefined, prescriptions, groups)).toBe(45);
+    expect(restAfterLog(v("squat", 2), v("squat", 3), prescriptions, groups)).toBe(120);
+    expect(restAfterLog(v("row", 6), v("curl", 7), prescriptions, groups)).toBe(60);
+    expect(restAfterLog(v("curl", 7), undefined, prescriptions, groups)).toBe(45);
   });
   it("the default rest for an exercise added mid-session", () => {
-    expect(restAfterLog(v("lunge"), undefined, prescriptions, groups)).toBe(DEFAULT_REST_SECONDS);
+    expect(restAfterLog(v("lunge", 8), undefined, prescriptions, groups)).toBe(DEFAULT_REST_SECONDS);
   });
 });
 
@@ -338,7 +347,7 @@ describe("bike warm-up prescription", () => {
   });
 
   it("rests 60 s after the warm-up and labels the person's own piece", () => {
-    expect(restAfterLog(bike(true), undefined, [finisher], new Map())).toBe(60);
+    expect(restAfterLog({ ...bike(true), position: 1 }, undefined, [finisher], new Map())).toBe(60);
     const piece = (intervalScheme: string | null, durationSeconds: number) =>
       ({ conditioning: { ...EMPTY_TARGET, intervalScheme }, durationSeconds }) as SetLog;
     expect(warmupRxLabel(piece("8x20/10", 240))).toBe("8 × 20/10 · warm-up, RPE 5–6");
@@ -393,16 +402,6 @@ describe("open-block helpers", () => {
     expect(blockStall(block([false]), {})).toBeUndefined();
   });
 
-  it("supersetPosition: adjacent runs only, tagged where they start", () => {
-    const labels = ["A", "A", undefined, "B", "A"];
-    expect(labels.map((_, i) => supersetPosition(labels, i))).toEqual([
-      { inSuperset: true, starts: true },
-      { inSuperset: true, starts: false },
-      { inSuperset: false, starts: false },
-      { inSuperset: false, starts: false },
-      { inSuperset: false, starts: false },
-    ]);
-  });
 });
 
 describe("stallChipLabel", () => {
@@ -417,3 +416,83 @@ describe("stallChipLabel", () => {
   });
 });
 
+
+describe("superset display", () => {
+  it("supersetRuns: adjacent shared labels, two or more, lettered by run order", () => {
+    const labels = [undefined, "core", "core", "A", "solo", "A", "A", "A", null, ""];
+    expect(supersetRuns(labels)).toEqual([
+      { from: 1, to: 2, letter: "A" }, // "core" still reads A: it is the first run
+      { from: 5, to: 7, letter: "B" }, // the lone "A" at 3 pairs with nothing
+    ]);
+    expect(supersetRuns(["A", "B", "A"])).toEqual([]);
+    expect(supersetRuns([])).toEqual([]);
+  });
+
+  it("supersetSlot: letter and 1-based place, nothing outside a run", () => {
+    const runs = supersetRuns(["x", "A", "A", "x"]);
+    expect([0, 1, 2, 3].map((i) => supersetSlot(runs, i))).toEqual([
+      undefined,
+      { letter: "A", n: 1 },
+      { letter: "A", n: 2 },
+      undefined,
+    ]);
+  });
+
+  it("leadWithMostSets: the member with the most sets leads; ties and other rows keep order", () => {
+    const row = (id: string, sets: number, supersetGroup: string | null) => ({ id, sets, supersetGroup });
+    const rows = [
+      row("squat", 3, null),
+      row("curl", 2, "A"),
+      row("pushdown", 3, "A"),
+      row("plank", 3, "core"),
+      row("side_plank", 3, "core"),
+      row("dead_bug", 4, "core"),
+      row("lone", 1, "B"),
+      row("calf", 2, "C"),
+      row("raise", 4, "D"), // a different label: not calf's partner
+    ];
+    expect(leadWithMostSets(rows).map((r) => r.id)).toEqual([
+      "squat",
+      "pushdown",
+      "curl",
+      "dead_bug",
+      "plank",
+      "side_plank",
+      "lone",
+      "calf",
+      "raise",
+    ]);
+    expect(leadWithMostSets(rows)).not.toBe(rows); // a copy, the input untouched
+    expect(rows[1].id).toBe("curl");
+  });
+
+  const blk = (prefix: string, done: boolean[]) => ({
+    sets: done.map((completed, i) => ({ id: `${prefix}${i + 1}`, completed }) as SetLog),
+  });
+
+  it("supersetRound: the current set's number out of the longest member", () => {
+    const members = [blk("a", [true, true, false]), blk("b", [true, false])];
+    expect(supersetRound(members, "b2")).toEqual({ round: 2, rounds: 3, done: false });
+    expect(supersetRound(members, "a3")).toEqual({ round: 3, rounds: 3, done: false });
+    expect(supersetRound(members, "elsewhere")).toEqual({ round: null, rounds: 3, done: false });
+    expect(supersetRound([blk("a", [true]), blk("b", [true])], undefined)).toEqual({
+      round: null,
+      rounds: 1,
+      done: true,
+    });
+  });
+
+  it("supersetCue: a later partner, the round's end, never the same exercise or past the run", () => {
+    // squat | curl + pushdown (A) | plank
+    const blocks = [blk("s", [false]), blk("c", [false, false, false]), blk("p", [false, false]), blk("k", [false])];
+    const runs = supersetRuns([undefined, "A", "A", undefined]);
+    expect(supersetCue(runs, blocks, "c1", "p1")).toEqual({ kind: "partner", blockIndex: 2 });
+    expect(supersetCue(runs, blocks, "p1", "c2")).toEqual({ kind: "round", round: 2 });
+    expect(supersetCue(runs, blocks, "p2", "c3")).toEqual({ kind: "round", round: 3 });
+    expect(supersetCue(runs, blocks, "c2", "c3")).toBeNull(); // partner skipped: same exercise
+    expect(supersetCue(runs, blocks, "c3", "k1")).toBeNull(); // leaving the superset
+    expect(supersetCue(runs, blocks, "s1", "c1")).toBeNull(); // entering it
+    expect(supersetCue(runs, blocks, "p2", null)).toBeNull();
+    expect(supersetCue(runs, blocks, undefined, "c1")).toBeNull();
+  });
+});

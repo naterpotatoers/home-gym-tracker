@@ -54,7 +54,7 @@ export function GroupPersonCard({
     stalls: person.stalls,
     finishers: person.finishers,
   });
-  const addOns = useFinisherAddOns(editor.finishers, prescriptions);
+  const addOns = useFinisherAddOns(editor.finishers, prescriptions, person.addedFinishers);
   const flow = useSessionFlow(editor, addOns.allPrescriptions, now);
   const [finishing, setFinishing] = useState(false);
   const actions = useSessionActions({
@@ -64,6 +64,7 @@ export function GroupPersonCard({
     variants,
     catalog,
     recentKeys: person.recentKeys,
+    core: person.coreBuilder && { ...person.coreBuilder, clientId: session.clientId, clientName },
     onBackToLogging: () => setFinishing(false),
   });
   const [finishBusy, setFinishBusy] = useState(false);
@@ -205,7 +206,7 @@ export function GroupPersonCard({
         </div>
       )}
 
-      {actions.pickerElement}
+      {actions.overlays}
     </div>
   );
 }

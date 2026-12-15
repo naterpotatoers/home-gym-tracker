@@ -13,6 +13,7 @@ import { useSetEditor } from "@/components/use-set-editor";
 import { useWakeLock } from "@/components/use-wake-lock";
 import { discardSession, finishSession } from "@/lib/actions/workout";
 import type { FinisherOption } from "@/lib/care";
+import type { AddedFinisher, CoreBuilderData } from "@/lib/live-session";
 import type { BikePast } from "@/lib/conditioning-history";
 import type { ExerciseCatalog } from "@/lib/exercise-catalog";
 import type { VariantSessionSummary } from "@/lib/progress";
@@ -53,6 +54,8 @@ export function WorkoutRunner({
   history,
   bikeHistory = [],
   finishers = [],
+  addedFinishers = [],
+  coreBuilder = null,
   stalls = {},
 }: {
   session: Session;
@@ -73,10 +76,14 @@ export function WorkoutRunner({
   finishers?: FinisherOption[];
   /** Stalled lifts per variant key — the block's "stalled" chip/callout. */
   stalls?: Record<string, StallHint>;
+  /** Finishers already in the session — their supersets and rest. */
+  addedFinishers?: AddedFinisher[];
+  /** The core builder's moves and last build; null = not offered. */
+  coreBuilder?: CoreBuilderData | null;
 }) {
   const editor = useSetEditor(session, initialSets, catalog, { stalls, finishers });
   const clock = useSessionClock(session.id);
-  const addOns = useFinisherAddOns(editor.finishers, prescriptions);
+  const addOns = useFinisherAddOns(editor.finishers, prescriptions, addedFinishers);
   const flow = useSessionFlow(editor, addOns.allPrescriptions, clock.now);
   useWakeLock();
   /** "End early" opened the check-in before every set was logged. */
@@ -89,6 +96,7 @@ export function WorkoutRunner({
     variants,
     catalog,
     recentKeys,
+    core: coreBuilder && { ...coreBuilder, clientId: session.clientId, clientName },
     onBackToLogging: () => setEndingEarly(false),
   });
   /** Manual minutes correction; undefined = trust the clock, null = the
@@ -209,7 +217,7 @@ export function WorkoutRunner({
         )}
       </div>
 
-      {actions.pickerElement}
+      {actions.overlays}
     </div>
   );
 }

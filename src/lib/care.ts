@@ -1,16 +1,18 @@
 import { isFinisherRoutine } from "./built-in-routines";
 import { isCareRoutine } from "./data/care-routines";
+import { builtCoreRoutineId } from "./core-builder";
 import { isCoreRoutine } from "./data/core-routines";
 import { exerciseLookup, variantKey } from "./exercise-catalog";
 import type { GymData } from "./gym-data";
 import { effectiveScores } from "./modality";
 import { estimatedMinutes } from "./routine-time";
 import { cosine } from "./similar";
-import type { MuscleId, Routine, RoutineExercise, SetLog } from "./types";
+import type { MuscleId, Routine, RoutineExercise, Session, SetLog } from "./types";
 
-/** Care routines are ranked against the session; core finishers rotate
- *  (least recently done first); conditioning routines (only bike pieces,
- *  e.g. "Echo 20/10") are listed as-is. */
+/** Care routines are ranked against the session; core work comes from the
+ *  core finisher builder (the prompt's "Build a core finisher…", not a
+ *  listed routine); conditioning routines (only bike pieces, e.g. "Echo
+ *  20/10") are listed as-is. */
 export type FinisherKind = "care" | "core" | "conditioning";
 
 /** The finisher kinds in display order — the continue prompt's groups, the
@@ -33,16 +35,19 @@ export type FinisherOption = {
   /** "Knee (Patellofemoral)" — the "Care:"/"Core:" prefix dropped. */
   name: string;
   kind: FinisherKind;
-  /** The best care match and the next core finisher in the rotation. */
+  /** The best care match for what the session trains. */
   suggested: boolean;
   /** Rough length (estimatedMinutes) — finishers are meant to be short. */
   minutes: number;
   prescriptions: RoutineExercise[];
 };
 
+/** How a routine is offered as a finisher — never a core routine: core
+ *  work is built (core-builder.ts), and a build reaches the session through
+ *  the builder, not this list. */
 function finisherKind(data: GymData, routine: Routine): FinisherKind | null {
   if (isCareRoutine(routine)) return "care";
-  if (isCoreRoutine(routine)) return "core";
+  if (isCoreRoutine(routine)) return null;
   return isConditioningRoutine(data, routine.id) ? "conditioning" : null;
 }
 
@@ -59,10 +64,9 @@ export function isConditioningRoutine(
 }
 
 /**
- * Every finisher not already in the session, as a mid-session add-on:
- * suggestions first (the care routine that best matches what this session
- * trains, and the core finisher this person did least recently), then the
- * rest of the care, core and conditioning routines A–Z. Care is ranked on
+ * Every finisher not already in the session, as a mid-session add-on: the
+ * care routine that best matches what this session trains first, then the
+ * rest of the care and conditioning routines A–Z. Care is ranked on
  * the session's whole plan (planned + done working sets): at page load most
  * sets aren't logged yet, and the plan is what's being trained. Empty when
  * the session is itself care or core work.
@@ -83,8 +87,7 @@ export function finisherOptions(data: GymData, sessionId: string): FinisherOptio
   const alreadyAdded = (routine: Routine) => containsRoutine(data, inSession, routine.id);
 
   const careMatch = rankCare(data, sets).find((r) => !alreadyAdded(r.routine))?.routine;
-  const coreNext = coreRotation(data, session.clientId, session.id).find((r) => !alreadyAdded(r));
-  const suggested = new Set([careMatch?.id, coreNext?.id].filter((id): id is string => !!id));
+  const suggested = new Set([careMatch?.id].filter((id): id is string => !!id));
 
   const toOption = (routine: Routine, kind: FinisherKind): FinisherOption => {
     const prescriptions = [...(data.exercisesByRoutine.get(routine.id) ?? [])];
@@ -151,33 +154,57 @@ export function containsRoutine(
 }
 
 /**
- * Core finishers in rotation order for one person: never done first, then
- * the one done longest ago (ties by name). A finisher is appended to the
- * workout's own session, so "done" = a completed session holding every one
- * of the routine's exercises.
+ * The finishers added to a session on the iPad ("Continue your workout?"),
+ * as the prescriptions useFinisherAddOns appends — so a reload of the runner
+ * (and the mirror) knows their supersets and rest. Superset labels are
+ * namespaced per routine so a finisher's "A" never pairs with the routine's
+ * "A". The list itself lives in the browser; the sets are what reach the
+ * database. A finisher counts as added when every exercise of it is in the
+ * session (finisherOptions' test for not offering it again) and at least one
+ * is not in the session's own routine. A core routine counts only as this
+ * person's own build — another person's build, or a retired fixed core
+ * routine, can be made of the same moves. Like that test, it cannot tell
+ * apart two finishers made of the same exercises (two bike pieces, say):
+ * both count, and the first one's rows win.
  */
-export function coreRotation(data: GymData, clientId: string, excludeSessionId?: string): Routine[] {
-  const lastDone = new Map<string, string>();
-  const core = data.routines.filter(isCoreRoutine);
-  for (const session of data.sessions) {
-    if (session.clientId !== clientId || session.id === excludeSessionId) continue;
-    if (session.status !== "completed") continue;
-    const keys = new Set(
-      (data.setsBySession.get(session.id) ?? [])
-        .filter((set) => set.completed)
-        .map((set) => variantKey(set.exerciseId, set.modalityId)),
-    );
-    for (const routine of core) {
-      if (!containsRoutine(data, keys, routine.id)) continue;
-      const prev = lastDone.get(routine.id);
-      if (!prev || session.date > prev) lastDone.set(routine.id, session.date);
-    }
+export function addedFinishers(
+  data: Pick<GymData, "routineById" | "exercisesByRoutine" | "exerciseById">,
+  session: Pick<Session, "clientId" | "routineId">,
+  sets: readonly SetLog[],
+): { id: string; prescriptions: RoutineExercise[] }[] {
+  const ownRoutine = session.routineId ? data.routineById.get(session.routineId) : undefined;
+  // A care or core session is offered no finishers (finisherOptions).
+  if (ownRoutine && isFinisherRoutine(ownRoutine)) return [];
+  const own = session.routineId ? (data.exercisesByRoutine.get(session.routineId) ?? []) : [];
+  const inSession = new Set(
+    sets.filter((s) => !s.isWarmup).map((s) => variantKey(s.exerciseId, s.modalityId)),
+  );
+  const ownKeys = new Set(own.map((rx) => variantKey(rx.exerciseId, rx.modalityId)));
+  const build = builtCoreRoutineId(session.clientId);
+  const added: { id: string; prescriptions: RoutineExercise[] }[] = [];
+  for (const routine of data.routineById.values()) {
+    if (routine.id === session.routineId) continue;
+    if (!containsRoutine(data, inSession, routine.id)) continue;
+    const core = isCoreRoutine(routine);
+    if (core ? routine.id !== build : !isCareRoutine(routine) && !isConditioningRoutine(data, routine.id)) continue;
+    const rows = data.exercisesByRoutine.get(routine.id) ?? [];
+    if (rows.every((rx) => ownKeys.has(variantKey(rx.exerciseId, rx.modalityId)))) continue;
+    added.push({ id: routine.id, prescriptions: [...rows] });
   }
-  return [...core].sort((a, b) => {
-    const da = lastDone.get(a.id) ?? "";
-    const db = lastDone.get(b.id) ?? "";
-    return da.localeCompare(db) || a.name.localeCompare(b.name);
-  });
+  return added;
+}
+
+/** A finisher's rows as they join the session's prescriptions: superset
+ *  labels namespaced by the finisher's id, so its "A" never pairs with the
+ *  routine's "A" (or another finisher's). */
+export function finisherPrescriptions(finisher: {
+  id: string;
+  prescriptions: readonly RoutineExercise[];
+}): RoutineExercise[] {
+  return finisher.prescriptions.map((rx) => ({
+    ...rx,
+    supersetGroup: rx.supersetGroup ? `${finisher.id}:${rx.supersetGroup}` : null,
+  }));
 }
 
 /**

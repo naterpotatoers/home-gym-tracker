@@ -8,6 +8,7 @@ import { MuscleGroupLegend } from "@/components/muscle-group-legend";
 import { OverflowMenu } from "@/components/overflow-menu";
 import { RoutineCoverageSheet } from "@/components/routine-coverage-sheet";
 import { RoutineRow } from "@/components/routine-row";
+import { SupersetFrame } from "@/components/superset-frame";
 import { runAction } from "@/components/run-action";
 import { BackLink, Button, ErrorText, FOCUS_RING, Input, Textarea } from "@/components/ui";
 import { useDebouncedSave } from "@/components/use-debounced-save";
@@ -16,6 +17,7 @@ import { exerciseLookup, type ExerciseCatalog } from "@/lib/exercise-catalog";
 import { newId } from "@/lib/ids";
 import type { Variant } from "@/lib/queries";
 import { withoutKey } from "@/lib/row-keys";
+import { leadWithMostSets, supersetRuns, supersetSlot } from "@/lib/session-labels";
 import { defaultPrescription } from "@/lib/set-templates";
 import type { Routine, RoutineExercise } from "@/lib/types";
 
@@ -34,6 +36,9 @@ function withKey(row: RoutineExercise): EditorRow {
  * The routine editor: name, notes and the ordered rows, autosaved a second
  * after the last change. One row is open at a time (RoutineRow); the picker
  * adds or swaps an exercise, and the coverage sheet shows what the rows train.
+ * A superset's rows sit in one labelled frame, kept led by the row with the
+ * most sets (leadWithMostSets — writeRoutine stores them that way too), so
+ * the editor shows the order the workout runs.
  */
 export function RoutineEditor({
   routine,
@@ -50,7 +55,7 @@ export function RoutineEditor({
 }) {
   const [name, setName] = useState(routine.name);
   const [notes, setNotes] = useState(routine.notes);
-  const [rows, setRows] = useState<EditorRow[]>(() => initialRows.map(withKey));
+  const [rows, setRawRows] = useState<EditorRow[]>(() => leadWithMostSets(initialRows).map(withKey));
   const [picker, setPicker] = useState<PickerTarget | null>(null);
   const [explaining, setExplaining] = useState<EditorRow | null>(null);
   const [coverageOpen, setCoverageOpen] = useState(false);
@@ -63,6 +68,15 @@ export function RoutineEditor({
     () => saveRoutine(routine.id, { name, notes }, rows.map(withoutKey)),
   );
   const { saveState, error, setError } = autosave;
+
+  /** Every row edit goes through here: a superset stays led by its row with
+   *  the most sets. A no-op (move past either end) stays a no-op. */
+  function setRows(update: (prev: EditorRow[]) => EditorRow[]) {
+    setRawRows((prev) => {
+      const next = update(prev);
+      return next === prev ? prev : leadWithMostSets(next);
+    });
+  }
 
   function patch(index: number, changes: Partial<RoutineExercise>) {
     setRows((prev) => prev.map((row, i) => (i === index ? { ...row, ...changes } : row)));
@@ -124,6 +138,54 @@ export function RoutineEditor({
     );
   }
 
+  const runs = supersetRuns(rows.map((r) => r.supersetGroup));
+
+  function renderRow(row: EditorRow, index: number) {
+    return (
+      <RoutineRow
+        key={row.rowKey}
+        row={row}
+        index={index}
+        count={rows.length}
+        catalog={catalog}
+        superset={supersetSlot(runs, index)}
+        open={row.rowKey === openKey}
+        onToggle={() => setOpenKey(row.rowKey === openKey ? null : row.rowKey)}
+        onPatch={(changes) => patch(index, changes)}
+        onExplain={() => setExplaining(row)}
+        onSwap={() => setPicker({ mode: "replace", index })}
+        onMove={(delta) => move(index, delta)}
+        onRemove={() => setRows((prev) => prev.filter((_, i) => i !== index))}
+      />
+    );
+  }
+
+  /** Rows of the list; a superset's rows are one row — a frame holding its
+   *  own list, the same frame the live workout draws. */
+  function listItems() {
+    const items: React.ReactNode[] = [];
+    for (let i = 0; i < rows.length; ) {
+      const run = runs.find((r) => r.from === i);
+      if (!run) {
+        items.push(renderRow(rows[i], i));
+        i++;
+        continue;
+      }
+      const members = rows.slice(run.from, run.to + 1);
+      items.push(
+        <li key={`superset-${members[0].rowKey}`} aria-label={`Superset ${run.letter}`} className="px-2 pt-4 pb-2">
+          <SupersetFrame letter={run.letter} status={`${Math.max(...members.map((r) => r.sets))} rounds`} className="px-1 pt-2 pb-1">
+            <ul className="divide-y divide-border">
+              {members.map((row, k) => renderRow(row, run.from + k))}
+            </ul>
+          </SupersetFrame>
+        </li>,
+      );
+      i = run.to + 1;
+    }
+    return items;
+  }
+
   return (
     <div>
       <BackLink href="/programs">Plan</BackLink>
@@ -165,22 +227,7 @@ export function RoutineEditor({
 
       {rows.length > 0 && (
         <ul className="mt-4 divide-y divide-border overflow-visible rounded-xl border border-border bg-surface">
-          {rows.map((row, index) => (
-            <RoutineRow
-              key={row.rowKey}
-              row={row}
-              index={index}
-              count={rows.length}
-              catalog={catalog}
-              open={row.rowKey === openKey}
-              onToggle={() => setOpenKey(row.rowKey === openKey ? null : row.rowKey)}
-              onPatch={(changes) => patch(index, changes)}
-              onExplain={() => setExplaining(row)}
-              onSwap={() => setPicker({ mode: "replace", index })}
-              onMove={(delta) => move(index, delta)}
-              onRemove={() => setRows((prev) => prev.filter((_, i) => i !== index))}
-            />
-          ))}
+          {listItems()}
         </ul>
       )}
 

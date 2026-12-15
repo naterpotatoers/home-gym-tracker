@@ -4,6 +4,7 @@ import { InfoIcon, SwapIcon, TrashIcon } from "@/components/icons";
 import { ModalityChip } from "@/components/modality-chip";
 import { OverflowMenu } from "@/components/overflow-menu";
 import { ConditioningRxFields, StrengthRxFields } from "@/components/routine-rx-fields";
+import { SupersetBadge } from "@/components/superset-frame";
 import { ColorDot, Tag, Textarea } from "@/components/ui";
 import { MUSCLE_GROUP_COLORS, muscleById } from "@/lib/data/muscles";
 import { exerciseLookup, type ExerciseCatalog } from "@/lib/exercise-catalog";
@@ -35,6 +36,7 @@ export function RoutineRow({
   index,
   count,
   catalog,
+  superset,
   open,
   onToggle,
   onPatch,
@@ -48,6 +50,9 @@ export function RoutineRow({
   index: number;
   count: number;
   catalog: ExerciseCatalog;
+  /** Its place in a superset ("A2"); undefined when it pairs with nothing —
+   *  a label with no partner beside it then shows as unpaired. */
+  superset: { letter: string; n: number } | undefined;
   open: boolean;
   onToggle: () => void;
   onPatch: (changes: Partial<RoutineExercise>) => void;
@@ -79,9 +84,12 @@ export function RoutineRow({
         >
           <span className="w-5 font-mono text-xs text-muted">{index + 1}.</span>
           <ColorDot color={color} />
+          {superset && <SupersetBadge letter={superset.letter} n={superset.n} />}
           <span className="text-sm font-semibold">{name}</span>
           <ModalityChip modalityId={row.modalityId} />
-          {row.supersetGroup && <Tag tone="accent">superset {row.supersetGroup}</Tag>}
+          {!superset && row.supersetGroup && (
+            <Tag title="A superset pairs rows next to each other with the same label">unpaired superset</Tag>
+          )}
           <span className="font-mono text-xs text-muted">
             {rxLabel(row, isBike)}
             {row.unilateralMode !== "bilateral" && ` · ${row.unilateralMode.replace("_", " ")}`}

@@ -1,6 +1,8 @@
 import { finisherGroupLabel } from "./care";
+import { builtCoreRoutineId } from "./core-builder";
 import { isCareRoutine } from "./data/care-routines";
 import { isCoreRoutine } from "./data/core-routines";
+import { variantKey } from "./exercise-catalog";
 import { activeAssignment, type GymData } from "./gym-data";
 import { programEnded, shortDayLabel } from "./periods";
 import { programWeekStatus } from "./planning";
@@ -25,6 +27,11 @@ export function planValue(plan: Plan): string {
     : `${plan.routineId}|${plan.assignmentId ?? ""}`;
 }
 
+/** The Core group's "Build a core workout…" entry: not a plan — picking it
+ *  opens the core finisher builder for that person, whose save turns into
+ *  a plan (their build). parsePlanValue rejects it. */
+export const BUILD_CORE = "build-core";
+
 /** Null for anything planValue can't have produced. */
 export function parsePlanValue(value: string): Plan | null {
   if (value.startsWith(RESUME)) {
@@ -48,14 +55,18 @@ export type LauncherRow = {
   options: { value: string; label: string; group: string; bikeWarmup: boolean }[];
   defaultPlan: string;
   defaultChecked: boolean;
+  /** Their last core build's moves (variant keys) — the builder steers a
+   *  new build away from them. */
+  lastBuild: string[];
   unfinished: { id: string; name: string; date: string }[];
   /** The active program has run its length — prompt instead of serving it. */
   finishedProgram: { assignmentId: string; programName: string } | null;
 };
 
 const OTHER_ROUTINES = "Other routines";
+const CORE_GROUP = finisherGroupLabel("core");
 /** The groups after the program's, in order: care and core work last (both
- *  are also offered as finishers). */
+ *  are also offered as finishers; core as the builder). */
 const TAIL_GROUPS = [OTHER_ROUTINES, finisherGroupLabel("care"), finisherGroupLabel("core")];
 
 /** The launcher group of a routine outside the person's program. */
@@ -70,7 +81,9 @@ export function routineGroup(routine: Pick<Routine, "id" | "name">): string {
  * unfinished sessions to resume, then today's program day, the rest of the
  * program (the next not-done day of this program week first), other
  * routines, and care then core work last (both are also offered as
- * finishers). Anyone with something to resume, or a program day today they
+ * finishers). Core is the builder ("Build a core workout…", BUILD_CORE)
+ * and the person's own last build — never a fixed core routine or someone
+ * else's build. Anyone with something to resume, or a program day today they
  * haven't done yet, starts checked. On a day off the default is what's next
  * in their program — the first day of this program week not yet done, so a
  * missed Monday comes before Friday — and only without a program is it the
@@ -112,6 +125,8 @@ export function launcherRows(data: GymData, today: string, dow: number): Launche
     );
     const start = (routineId: string, assignmentId: string | null) =>
       planValue({ kind: "start", routineId, assignmentId });
+    const buildId = builtCoreRoutineId(client.id);
+    const build = data.routineById.get(buildId);
     const warm = (routineId: string) => wantsBikeWarmup(data, routineId);
     const options: LauncherRow["options"] = [
       ...planned.map((s) => ({
@@ -142,9 +157,20 @@ export function launcherRows(data: GymData, today: string, dow: number): Launche
         })),
       // A–Z within each group (the sort is stable).
       ...routines
-        .filter((r) => !programRoutineIds.has(r.id))
+        .filter((r) => !programRoutineIds.has(r.id) && !isCoreRoutine(r))
         .map((r) => ({ value: start(r.id, null), label: r.name, group: routineGroup(r), bikeWarmup: warm(r.id) }))
         .sort((a, b) => TAIL_GROUPS.indexOf(a.group) - TAIL_GROUPS.indexOf(b.group)),
+      { value: BUILD_CORE, label: "Build a core workout…", group: CORE_GROUP, bikeWarmup: false },
+      ...(build
+        ? [
+            {
+              value: start(build.id, null),
+              label: `${build.name.replace(/^core\s*:\s*/i, "")} — last build`,
+              group: CORE_GROUP,
+              bikeWarmup: false,
+            },
+          ]
+        : []),
     ];
 
     // Nothing to resume and no program day left today: default to what's
@@ -159,7 +185,7 @@ export function launcherRows(data: GymData, today: string, dow: number): Launche
         const plan = parsePlanValue(o.value);
         return plan?.kind === "start" && plan.routineId === routineId;
       })?.value;
-    const fallback = options[0]?.value ?? "";
+    const fallback = options.find((o) => o.value !== BUILD_CORE)?.value ?? "";
     const defaultPlan =
       planned.length > 0 || (todaysRoutine && !doneToday)
         ? fallback
@@ -172,6 +198,7 @@ export function launcherRows(data: GymData, today: string, dow: number): Launche
       options,
       defaultPlan,
       defaultChecked: planned.length > 0 || (todaysRoutine !== null && !doneToday),
+      lastBuild: (data.exercisesByRoutine.get(buildId) ?? []).map((rx) => variantKey(rx.exerciseId, rx.modalityId)),
       finishedProgram:
         ended && assignment && program
           ? { assignmentId: assignment.id, programName: program.name }

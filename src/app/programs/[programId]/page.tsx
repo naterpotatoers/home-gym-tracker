@@ -6,6 +6,7 @@ import { AssignmentChips } from "@/components/assignment-chips";
 import { MuscleCoverageBars } from "@/components/muscle-coverage";
 import { chipClass, PageShell, Section } from "@/components/ui";
 import { ProgramEditor } from "@/components/program-editor";
+import { isBuiltCoreRoutine } from "@/lib/core-builder";
 import { coverageByGroup, neglectedMuscles, weekCoverage } from "@/lib/coverage";
 import { loadGymData } from "@/lib/db/snapshot";
 import { catalogSlice } from "@/lib/exercise-catalog";
@@ -53,7 +54,9 @@ export default async function ProgramPage({
       <ProgramEditor
         program={program}
         days={days}
-        routines={[...data.routines]}
+        // A core build is one person's scratch finisher — never offered for a
+        // program day (one already on a day still shows its name).
+        routines={data.routines.filter((r) => !isBuiltCoreRoutine(r.id) || days.some((d) => d.routineId === r.id))}
       />
 
       <AssignmentChips
